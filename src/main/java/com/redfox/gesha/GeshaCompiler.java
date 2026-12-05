@@ -1,5 +1,6 @@
 package com.redfox.gesha;
 
+import com.redfox.gesha.ast.*;
 import com.redfox.gesha.precompiler.PrecompileOutputData;
 import com.redfox.gesha.precompiler.Precompiler;
 import com.redfox.gesha.tokenizer.Lexer;
@@ -43,7 +44,7 @@ public class GeshaCompiler {
 //        }
 
         StringBuilder tokensSB = new StringBuilder();
-        int i = 1;
+        int i = 1 + precompiledSrc.getLineOffset();
         for (Token token : tokens) {
             if (token.getLine() > i) {
                 tokensSB.append("\n");
@@ -62,12 +63,42 @@ public class GeshaCompiler {
 
         }
 
+        // AST tree test
+/*
+        Program testProgram = new Program(new Decl.ClassDecl(Decl.ClassType.MODULE, "Main", List.of(
+                new Decl.FunctionDecl(Decl.Scope.PUBLIC, Decl.Type.VOID, "main", List.of(), List.of(
+                        new Stmt.VarDeclStmt(
+                                new Decl.VariableDecl(Decl.Type.INT, "result", new Expr.CallExpr(
+                                        "add", List.of(
+                                                new Expr.IntLiteral(2), new Expr.IntLiteral(3)
+                                )
+                                ))
+                        ),
+                        new Stmt.ExprStmt(new Expr.CallExpr("System.out.println", List.of(
+                                new Expr.Variable("result")
+                        )))
+                )),
+                new Decl.FunctionDecl(Decl.Scope.PRIVATE, Decl.Type.INT, "add", List.of(
+                        new Decl.FunctionParam(Decl.Type.INT, "p1"),
+                        new Decl.FunctionParam(Decl.Type.INT, "p2")
+                ), List.of(
+                        new Stmt.ReturnStmt(new Expr.Binary(
+                                new Expr.Variable("p1"),
+                                Expr.BinaryOperator.ADD,
+                                new Expr.Variable("p2")
+                        ))
+                ))
+        )));
+*/
+
         try {
             Path outPathTokens = Path.of(args[1] + "/tokens.rft");
             Path outPathPrecompiledSrc = Path.of(args[1] + "/precompiled.gesha");
+            Path outASTTree = Path.of(args[1] + "/ast.rftree");
 
             createOrWriteFile(outPathPrecompiledSrc, precompiledSrc.getOutputSrc());
             createOrWriteFile(outPathTokens, tokensSB.toString());
+//            createOrWriteFile(outASTTree, AstPrinter.print(testProgram));
         } catch (IOException e) {
             e.printStackTrace();
         }

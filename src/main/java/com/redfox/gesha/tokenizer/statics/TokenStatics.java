@@ -8,6 +8,7 @@ public class TokenStatics {
                 "import",
                 "public",
                 "private",
+                "module",
                 "f",
                 "void",
                 "int",

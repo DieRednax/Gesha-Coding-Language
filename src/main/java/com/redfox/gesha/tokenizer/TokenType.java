@@ -31,7 +31,7 @@ public enum TokenType {
     OPERATOR_POW,
     OPERATOR_RT,
 
-    OPERATOR_EQ,
+//    OPERATOR_EQ,
 //    OPERATOR_NEQ,
 //    OPERATOR_GT,
 //    OPERATOR_LT,

@@ -10,10 +10,11 @@ public class Precompiler {
 
     public PrecompileOutputData precompile() {
         String precompiledCode;
-        int lineOffset = -1;
+        int lineOffset = -2;
 
         precompiledCode = String.format("""
-                import java.lang.*;
+                import java.lang.String;
+                import java.lang.System;
                 %s
                 """, src);
 
