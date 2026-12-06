@@ -64,7 +64,7 @@ public class GeshaCompiler {
         }
 
         // AST tree test
-/*
+
         Program testProgram = new Program(new Decl.ClassDecl(Decl.ClassType.MODULE, "Main", List.of(
                 new Decl.FunctionDecl(Decl.Scope.PUBLIC, Decl.Type.VOID, "main", List.of(), List.of(
                         new Stmt.VarDeclStmt(
@@ -76,7 +76,11 @@ public class GeshaCompiler {
                         ),
                         new Stmt.ExprStmt(new Expr.CallExpr("System.out.println", List.of(
                                 new Expr.Variable("result")
-                        )))
+                        ))),
+                        new Stmt.ExprStmt(new Expr.Assignment(
+                                new Expr.Variable("result"),
+                                Expr.AssignmentOperator.ADD_ASS, new Expr.IntLiteral(3)
+                        ))
                 )),
                 new Decl.FunctionDecl(Decl.Scope.PRIVATE, Decl.Type.INT, "add", List.of(
                         new Decl.FunctionParam(Decl.Type.INT, "p1"),
@@ -89,7 +93,7 @@ public class GeshaCompiler {
                         ))
                 ))
         )));
-*/
+
 
         try {
             Path outPathTokens = Path.of(args[1] + "/tokens.rft");
@@ -98,7 +102,7 @@ public class GeshaCompiler {
 
             createOrWriteFile(outPathPrecompiledSrc, precompiledSrc.getOutputSrc());
             createOrWriteFile(outPathTokens, tokensSB.toString());
-//            createOrWriteFile(outASTTree, AstPrinter.print(testProgram));
+            createOrWriteFile(outASTTree, AstPrinter.print(testProgram));
         } catch (IOException e) {
             e.printStackTrace();
         }

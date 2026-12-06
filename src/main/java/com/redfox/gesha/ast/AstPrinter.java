@@ -1,215 +1,112 @@
 package com.redfox.gesha.ast;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Produces a readable, tree-shaped representation of a Gesha AST.
- *
- * Usage:
- *     System.out.println(AstPrinter.print(program));
- */
+/** Prints a Gesha AST as a readable tree. */
 public final class AstPrinter {
     private AstPrinter() {}
 
     public static String print(Program program) {
         Objects.requireNonNull(program, "program");
-        AstPrinter printer = new AstPrinter();
-        printer.line("Program");
-        printer.printClassDecl(program.classDecl(), true);
-        return printer.output.toString();
+        return render(new Node("Program", List.of(declNode(program.classDecl()))));
     }
 
     public static String print(Decl decl) {
-        AstPrinter printer = new AstPrinter();
-        printer.printDecl(decl, "", true);
-        return printer.output.toString();
+        return render(declNode(decl));
     }
 
     public static String print(Stmt stmt) {
-        AstPrinter printer = new AstPrinter();
-        printer.printStmt(stmt, "", true);
-        return printer.output.toString();
+        return render(stmtNode(stmt));
     }
 
     public static String print(Expr expr) {
-        AstPrinter printer = new AstPrinter();
-        printer.printExpr(expr, "", true);
-        return printer.output.toString();
+        return render(exprNode(expr));
     }
 
-    private final StringBuilder output = new StringBuilder();
+    private static Node declNode(Decl decl) {
+        if (decl == null) return node("<null declaration>");
 
-    private void line(String text) {
-        output.append(text).append(System.lineSeparator());
-    }
-
-    private void child(String prefix, boolean last, String label) {
-        line(prefix + (last ? "└── " : "├── ") + label);
-    }
-
-    private String nextPrefix(String prefix, boolean last) {
-        return prefix + (last ? "    " : "│   ");
-    }
-
-    private void printClassDecl(Decl.ClassDecl decl, boolean rootChild) {
-        if (decl == null) {
-            line(rootChild ? "└── <null class declaration>" : "<null class declaration>");
-            return;
+        if (decl instanceof Decl.ClassDecl d) {
+            List<Node> children = new ArrayList<>();
+            for (Decl.FunctionDecl function : d.decls()) children.add(declNode(function));
+            if (children.isEmpty()) children.add(node("<no declarations>"));
+            return new Node(d.classType() + " " + d.name(), children);
         }
 
-        line("└── " + decl.classType() + " " + decl.name());
-        List<Decl.FunctionDecl> functions = decl.decls();
-        if (functions == null || functions.isEmpty()) {
-            line("    └── <no declarations>");
-            return;
-        }
-
-        for (int i = 0; i < functions.size(); i++) {
-            boolean last = i == functions.size() - 1;
-            printFunction(functions.get(i), "    ", last);
-        }
-    }
-
-    private void printDecl(Decl decl, String prefix, boolean last) {
-        if (decl == null) {
-            child(prefix, last, "<null declaration>");
-            return;
-        }
-
-        if (decl instanceof Decl.ClassDecl classDecl) {
-            child(prefix, last, classDecl.classType() + " " + classDecl.name());
-            String nestedPrefix = nextPrefix(prefix, last);
-            List<Decl.FunctionDecl> functions = classDecl.decls();
-            if (functions == null || functions.isEmpty()) {
-                child(nestedPrefix, true, "<no declarations>");
-            } else {
-                for (int i = 0; i < functions.size(); i++) {
-                    printFunction(functions.get(i), nestedPrefix, i == functions.size() - 1);
-                }
+        if (decl instanceof Decl.FunctionDecl d) {
+            List<Node> children = new ArrayList<>();
+            List<Node> params = new ArrayList<>();
+            for (Decl.FunctionParam p : d.params()) {
+                params.add(node(p.type() + " " + p.name()));
             }
-        } else if (decl instanceof Decl.FunctionDecl functionDecl) {
-            printFunction(functionDecl, prefix, last);
-        } else if (decl instanceof Decl.VariableDecl variableDecl) {
-            child(prefix, last, "VariableDecl: " + variableDecl.type() + " " + variableDecl.name());
-            if (variableDecl.init() != null) {
-                printExpr(variableDecl.init(), nextPrefix(prefix, last), true);
-            }
-        } else {
-            child(prefix, last, "<unknown declaration: " + decl.getClass().getSimpleName() + ">");
+            if (params.isEmpty()) params.add(node("<none>"));
+            children.add(new Node("Parameters", params));
+
+            List<Node> statements = new ArrayList<>();
+            for (Stmt stmt : d.stmts()) statements.add(stmtNode(stmt));
+            if (statements.isEmpty()) statements.add(node("<empty>"));
+            children.add(new Node("Body", statements));
+            return new Node("FunctionDecl: " + d.scope() + " " + d.type() + " " + d.name(), children);
         }
+
+        if (decl instanceof Decl.VariableDecl d) {
+            List<Node> children = new ArrayList<>();
+            children.add(d.init() == null ? node("Initializer: <none>") :
+                    new Node("Initializer", List.of(exprNode(d.init()))));
+            return new Node("VariableDecl: " + d.type() + " " + d.name(), children);
+        }
+
+        return node("<unknown declaration: " + decl.getClass().getSimpleName() + ">");
     }
 
-    private void printFunction(Decl.FunctionDecl function, String prefix, boolean last) {
-        if (function == null) {
-            child(prefix, last, "<null function declaration>");
-            return;
+    private static Node stmtNode(Stmt stmt) {
+        if (stmt == null) return node("<null statement>");
+        if (stmt instanceof Stmt.VarDeclStmt s) return new Node("VarDeclStmt", List.of(declNode(s.decl())));
+        if (stmt instanceof Stmt.ExprStmt s) return new Node("ExprStmt", List.of(exprNode(s.expr())));
+        if (stmt instanceof Stmt.ReturnStmt s) {
+            return new Node("ReturnStmt", List.of(s.expr() == null ? node("<void>") : exprNode(s.expr())));
         }
-
-        String signature = "FunctionDecl: " + function.scope() + " "
-                + function.type() + " " + function.name();
-        child(prefix, last, signature);
-        String nestedPrefix = nextPrefix(prefix, last);
-
-        List<Decl.FunctionParam> params = function.params();
-        if (params == null || params.isEmpty()) {
-            child(nestedPrefix, false, "Parameters");
-            child(nestedPrefix + "│   ", true, "<none>");
-        } else {
-            child(nestedPrefix, false, "Parameters");
-            String paramsPrefix = nestedPrefix + "│   ";
-            for (int i = 0; i < params.size(); i++) {
-                Decl.FunctionParam param = params.get(i);
-                child(paramsPrefix, i == params.size() - 1,
-                        param == null ? "<null parameter>" : param.type() + " " + param.name());
-            }
-        }
-
-        child(nestedPrefix, true, "Body");
-        String bodyPrefix = nestedPrefix + "    ";
-        List<Stmt> statements = function.stmts();
-        if (statements == null || statements.isEmpty()) {
-            child(bodyPrefix, true, "<empty>");
-        } else {
-            for (int i = 0; i < statements.size(); i++) {
-                printStmt(statements.get(i), bodyPrefix, i == statements.size() - 1);
-            }
-        }
+        return node("<unknown statement: " + stmt.getClass().getSimpleName() + ">");
     }
 
-    private void printStmt(Stmt stmt, String prefix, boolean last) {
-        if (stmt == null) {
-            child(prefix, last, "<null statement>");
-            return;
+    private static Node exprNode(Expr expr) {
+        if (expr == null) return node("<null expression>");
+        if (expr instanceof Expr.IntLiteral e) return node("IntLiteral: " + e.value());
+        if (expr instanceof Expr.LongLiteral e) return node("LongLiteral: " + e.value());
+        if (expr instanceof Expr.FloatLiteral e) return node("FloatLiteral: " + e.value());
+        if (expr instanceof Expr.DoubleLiteral e) return node("DoubleLiteral: " + e.value());
+        if (expr instanceof Expr.Variable e) return node("Variable: " + e.name());
+
+        if (expr instanceof Expr.CallExpr e) {
+            List<Node> args = new ArrayList<>();
+            for (Expr arg : e.inputParams()) args.add(exprNode(arg));
+            if (args.isEmpty()) args.add(node("<none>"));
+            return new Node("CallExpr: " + e.name(), List.of(new Node("Arguments", args)));
         }
 
-        if (stmt instanceof Stmt.VarDeclStmt varDeclStmt) {
-            Decl.VariableDecl decl = varDeclStmt.decl();
-            child(prefix, last, "VarDeclStmt");
-            String nestedPrefix = nextPrefix(prefix, last);
-            if (decl == null) {
-                child(nestedPrefix, true, "<null variable declaration>");
-            } else {
-                child(nestedPrefix, decl.init() == null, "VariableDecl: " + decl.type() + " " + decl.name());
-                if (decl.init() != null) {
-                    printExpr(decl.init(), nextPrefix(nestedPrefix, decl.init() == null), true);
-                }
-            }
-        } else if (stmt instanceof Stmt.ExprStmt exprStmt) {
-            child(prefix, last, "ExprStmt");
-            printExpr(exprStmt.expr(), nextPrefix(prefix, last), true);
-        } else if (stmt instanceof Stmt.ReturnStmt returnStmt) {
-            child(prefix, last, "ReturnStmt");
-            if (returnStmt.expr() == null) {
-                child(nextPrefix(prefix, last), true, "<void>");
-            } else {
-                printExpr(returnStmt.expr(), nextPrefix(prefix, last), true);
-            }
-        } else {
-            child(prefix, last, "<unknown statement: " + stmt.getClass().getSimpleName() + ">");
+        if (expr instanceof Expr.Unary e) {
+            String position = e.postfix() ? "postfix" : "prefix";
+            return new Node("Unary: " + unaryLexeme(e.operator()) + " (" + position + ")",
+                    List.of(exprNode(e.expr())));
         }
+
+        if (expr instanceof Expr.Binary e) {
+            return new Node("Binary: " + e.operator() + " (" + binaryLexeme(e.operator()) + ")",
+                    List.of(exprNode(e.expr1()), exprNode(e.expr2())));
+        }
+
+        if (expr instanceof Expr.Assignment e) {
+            return new Node("Assignment: " + e.operator() + " (" + assignmentLexeme(e.operator()) + ")",
+                    List.of(new Node("Target", List.of(exprNode(e.target()))),
+                            new Node("Value", List.of(exprNode(e.val())))));
+        }
+
+        return node("<unknown expression: " + expr.getClass().getSimpleName() + ">");
     }
 
-    private void printExpr(Expr expr, String prefix, boolean last) {
-        if (expr == null) {
-            child(prefix, last, "<null expression>");
-            return;
-        }
-
-        if (expr instanceof Expr.IntLiteral literal) {
-            child(prefix, last, "IntLiteral: " + literal.value());
-        } else if (expr instanceof Expr.LongLiteral literal) {
-            child(prefix, last, "LongLiteral: " + literal.value());
-        } else if (expr instanceof Expr.FloatLiteral literal) {
-            child(prefix, last, "FloatLiteral: " + literal.value());
-        } else if (expr instanceof Expr.DoubleLiteral literal) {
-            child(prefix, last, "DoubleLiteral: " + literal.value());
-        } else if (expr instanceof Expr.Variable variable) {
-            child(prefix, last, "Variable: " + variable.name());
-        } else if (expr instanceof Expr.CallExpr call) {
-            child(prefix, last, "CallExpr: " + call.name());
-            String argsPrefix = nextPrefix(prefix, last);
-            List<Expr> args = call.inputParams();
-            if (args == null || args.isEmpty()) {
-                child(argsPrefix, true, "Arguments: <none>");
-            } else {
-                child(argsPrefix, true, "Arguments");
-                String argPrefix = argsPrefix + "    ";
-                for (int i = 0; i < args.size(); i++) {
-                    printExpr(args.get(i), argPrefix, i == args.size() - 1);
-                }
-            }
-        } else if (expr instanceof Expr.Binary binary) {
-            child(prefix, last, "Binary: " + binary.operator() + " (" + operatorLexeme(binary.operator()) + ")");
-            String nestedPrefix = nextPrefix(prefix, last);
-            printExpr(binary.expr1(), nestedPrefix, false);
-            printExpr(binary.expr2(), nestedPrefix, true);
-        } else {
-            child(prefix, last, "<unknown expression: " + expr.getClass().getSimpleName() + ">");
-        }
-    }
-
-    private String operatorLexeme(Expr.BinaryOperator operator) {
+    private static String binaryLexeme(Expr.BinaryOperator operator) {
         if (operator == null) return "?";
         return switch (operator) {
             case ADD -> "+";
@@ -220,5 +117,53 @@ public final class AstPrinter {
             case RT -> "\\";
             case MOD -> "%";
         };
+    }
+
+    private static String unaryLexeme(Expr.UnaryOperator operator) {
+        if (operator == null) return "?";
+        return switch (operator) {
+            case INCR -> "++";
+            case DECR -> "--";
+        };
+    }
+
+    private static String assignmentLexeme(Expr.AssignmentOperator operator) {
+        if (operator == null) return "?";
+        return switch (operator) {
+            case ASSIGN -> "=";
+            case ADD_ASS -> "+=";
+            case SUB_ASS -> "-=";
+            case MUL_ASS -> "*=";
+            case DIV_ASS -> "/=";
+        };
+    }
+
+    private static Node node(String label) {
+        return new Node(label, List.of());
+    }
+
+    private static String render(Node root) {
+        StringBuilder out = new StringBuilder();
+        out.append(root.label()).append(System.lineSeparator());
+        for (int i = 0; i < root.children().size(); i++) {
+            renderChild(root.children().get(i), "", i == root.children().size() - 1, out);
+        }
+        return out.toString();
+    }
+
+    private static void renderChild(Node node, String prefix, boolean last, StringBuilder out) {
+        out.append(prefix).append(last ? "└── " : "├── ").append(node.label())
+                .append(System.lineSeparator());
+        String childPrefix = prefix + (last ? "    " : "│   ");
+        for (int i = 0; i < node.children().size(); i++) {
+            renderChild(node.children().get(i), childPrefix,
+                    i == node.children().size() - 1, out);
+        }
+    }
+
+    private record Node(String label, List<Node> children) {
+        private Node {
+            children = List.copyOf(children);
+        }
     }
 }
