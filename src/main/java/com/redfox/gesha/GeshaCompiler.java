@@ -1,6 +1,7 @@
 package com.redfox.gesha;
 
 import com.redfox.gesha.ast.*;
+import com.redfox.gesha.parser.Parser;
 import com.redfox.gesha.precompiler.PrecompileOutputData;
 import com.redfox.gesha.precompiler.Precompiler;
 import com.redfox.gesha.tokenizer.Lexer;
@@ -63,8 +64,11 @@ public class GeshaCompiler {
 
         }
 
+        Parser parser = new Parser(tokens);
+        System.out.println("Parsing...");
+        Program ast = parser.parseProgram();
         // AST tree test
-
+/*
         Program testProgram = new Program(new Decl.ClassDecl(Decl.ClassType.MODULE, "Main", List.of(
                 new Decl.FunctionDecl(Decl.Scope.PUBLIC, Decl.Type.VOID, "main", List.of(), List.of(
                         new Stmt.VarDeclStmt(
@@ -93,7 +97,7 @@ public class GeshaCompiler {
                         ))
                 ))
         )));
-
+*/
 
         try {
             Path outPathTokens = Path.of(args[1] + "/tokens.rft");
@@ -102,7 +106,7 @@ public class GeshaCompiler {
 
             createOrWriteFile(outPathPrecompiledSrc, precompiledSrc.getOutputSrc());
             createOrWriteFile(outPathTokens, tokensSB.toString());
-            createOrWriteFile(outASTTree, AstPrinter.print(testProgram));
+            createOrWriteFile(outASTTree, AstPrinter.print(ast));
         } catch (IOException e) {
             e.printStackTrace();
         }
