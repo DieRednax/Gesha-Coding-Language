@@ -5,13 +5,11 @@ import java.util.List;
 import java.util.Map;
 
 public sealed interface Expr permits
-        Expr.IntLiteral, Expr.LongLiteral, Expr.FloatLiteral, Expr.DoubleLiteral,
+        Expr.IntLiteral, Expr.FloatLiteral,
         Expr.Variable, Expr.Unary, Expr.Binary, Expr.CallExpr, Expr.Assignment {
 
-    record IntLiteral(int value) implements Expr {}
-    record LongLiteral(long value) implements Expr {}
-    record FloatLiteral(float value) implements Expr {}
-    record DoubleLiteral(double value) implements Expr {}
+    record IntLiteral(long value) implements Expr {}
+    record FloatLiteral(double value) implements Expr {}
 
     record Variable(String name) implements Expr {}
 

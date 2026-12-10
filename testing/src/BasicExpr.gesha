@@ -1,0 +1,8 @@
+module BasicExpr {
+    public f<void> main() {
+        int a = 3;
+        float b = 4.5;
+
+        return a;
+    }
+}

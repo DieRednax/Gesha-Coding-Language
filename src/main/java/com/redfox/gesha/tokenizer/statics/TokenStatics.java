@@ -78,4 +78,16 @@ public class TokenStatics {
         // Apply the sign back
         return isNegative ? -result : result;
     }
+
+    public static boolean isInteger(String str) {
+        if (str == null) {
+            return false;
+        }
+        try {
+            Long.parseLong(str);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
 }

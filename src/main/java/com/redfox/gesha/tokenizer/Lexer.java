@@ -155,9 +155,15 @@ public class Lexer {
                 addToken(tokens, TokenType.NUM_LITERAL,
                         Integer.toString(TokenStatics.parseAnyStringToInteger(lexeme)), lexeme);
             } else {
-                Double value = Double.parseDouble(lexeme);
-                addToken(tokens, TokenType.NUM_LITERAL,
-                        value.toString(), lexeme);
+                if (TokenStatics.isInteger(lexeme)) {
+                    Integer value = Integer.parseInt(lexeme);
+                    addToken(tokens, TokenType.NUM_LITERAL,
+                            value.toString(), lexeme);
+                } else {
+                    Double value = Double.parseDouble(lexeme);
+                    addToken(tokens, TokenType.NUM_LITERAL,
+                            value.toString(), lexeme);
+                }
             }
         } catch (NumberFormatException e) {
             throw new RuntimeException(

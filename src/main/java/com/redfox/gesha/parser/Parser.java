@@ -1,6 +1,7 @@
 package com.redfox.gesha.parser;
 
 import com.redfox.gesha.ast.Decl;
+import com.redfox.gesha.ast.Expr;
 import com.redfox.gesha.ast.Program;
 import com.redfox.gesha.ast.Stmt;
 import com.redfox.gesha.parser.statics.ParserStatics;
@@ -99,6 +100,14 @@ public class Parser {
 
         //Expect body
         stmtList = parseFunctionBlock();
+        boolean returnStmt = false;
+        for (Stmt stmt : stmtList) {
+            if (stmt instanceof Stmt.ReturnStmt) {
+                returnStmt = true;
+                break;
+            }
+        }
+        if (!returnStmt) stmtList.add(new Stmt.ReturnStmt(null));
 
         //Expect body end
         consume(TokenType.RIGHT_CP, "Expected '}'");
@@ -141,6 +150,17 @@ public class Parser {
                     if (ParserStatics.varTypes().contains(peek().getLexeme())) {
                         stmts.add(new Stmt.VarDeclStmt(parseVarDecl()));
                     }
+
+                    if (checkLexeme("return")) {
+                        advance();
+                        if (check(TokenType.SEMI_COLON)) {
+                            advance();
+                            stmts.add(new Stmt.ReturnStmt(null));
+                        } else {
+                            Expr returnExpr = parseExpr();
+                            stmts.add(new Stmt.ReturnStmt(returnExpr));
+                        }
+                    }
                 }
                 case IDENTIFIER -> {
 
@@ -152,13 +172,62 @@ public class Parser {
     }
 
     public Decl.VariableDecl parseVarDecl() {
+        Decl.Type varType;
+        String varName;
+        Expr initExpr;
 
-        return null;
+        varType = Decl.Type.getTypeForLexeme(consume(TokenType.KEYWORD, "Expected var type").getLexeme());
+        varName = consume(TokenType.IDENTIFIER, "Expected variable name").getLexeme();
+
+        consume(TokenType.ASSIGN_EQ, "Expected '='");
+        initExpr = parseExpr();
+
+        return new Decl.VariableDecl(varType, varName, initExpr);
+    }
+
+    public Expr parseExpr() {
+        switch (peek().getTokenType()) {
+            case NUM_LITERAL -> {
+                Expr returnExpr = null;
+                if (ParserStatics.isInteger(peek().getLiteral())) {
+                    returnExpr = new Expr.IntLiteral(Long.parseLong(
+                            consume(TokenType.NUM_LITERAL, "Expected number literal").getLiteral())
+                    );
+                } else if (ParserStatics.isFloat(peek().getLiteral())) {
+                    returnExpr = new Expr.FloatLiteral(Double.parseDouble(
+                            consume(TokenType.NUM_LITERAL, "Expected number literal").getLiteral())
+                    );
+                }
+                consume(TokenType.SEMI_COLON, "Expected ';', but found: " + peek());
+                return returnExpr;
+            }
+            case IDENTIFIER -> {
+                Expr returnExpr = null;
+
+                switch (peek2x().getTokenType()) {
+                    case SEMI_COLON ->
+                        returnExpr = new Expr.Variable(
+                                consume(TokenType.IDENTIFIER, "Expected variable name"
+                                ).getLexeme());
+
+                }
+
+                consume(TokenType.SEMI_COLON, "Expected ';'");
+                return returnExpr;
+            }
+            default -> {
+                return null;
+            }
+        }
     }
 
     //privates
     private Token peek() {
         return tokens.get(current);
+    }
+
+    private Token peek2x() {
+        return tokens.get(current + 2);
     }
 
     private Token advance() {
