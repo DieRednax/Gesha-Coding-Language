@@ -9,7 +9,7 @@ public class TokenStatics {
                 "public",
                 "private",
                 "module",
-                "f",
+                "fn",
                 "void",
                 "int",
                 "long",

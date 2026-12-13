@@ -67,7 +67,7 @@ public class Parser {
 
         //Expect 'f'
         if (!check(TokenType.KEYWORD)) throw new ParserException("Expected function decleration 'f'");
-        consumeLexeme("f", "Expected function decleration 'f'");
+        consumeLexeme("fn", "Expected function decleration 'fn'");
 
         //Expect '<'
         consume(TokenType.LEFT_AP, "Expected opening '<'");
@@ -99,7 +99,7 @@ public class Parser {
         consume(TokenType.LEFT_CP, "Expected '{'");
 
         //Expect body
-        stmtList = parseFunctionBlock();
+        stmtList = parseStmtBlock();
         boolean returnStmt = false;
         for (Stmt stmt : stmtList) {
             if (stmt instanceof Stmt.ReturnStmt) {
@@ -141,7 +141,7 @@ public class Parser {
         return paramList;
     }
 
-    public List<Stmt> parseFunctionBlock() {
+    public List<Stmt> parseStmtBlock() {
         List<Stmt> stmts = new ArrayList<>();
 
         while (!check(TokenType.RIGHT_CP)) {
@@ -177,7 +177,7 @@ public class Parser {
         Expr initExpr;
 
         varType = Decl.Type.getTypeForLexeme(consume(TokenType.KEYWORD, "Expected var type").getLexeme());
-        varName = consume(TokenType.IDENTIFIER, "Expected variable name").getLexeme();
+        varName = consume(TokenType.IDENTIFIER, "Expected variable name at line " + peek().getLine() + ", but found" + peek()).getLexeme();
 
         consume(TokenType.ASSIGN_EQ, "Expected '='");
         initExpr = parseExpr();
@@ -188,27 +188,29 @@ public class Parser {
     public Expr parseExpr() {
         switch (peek().getTokenType()) {
             case NUM_LITERAL -> {
-                Expr returnExpr = null;
-                if (ParserStatics.isInteger(peek().getLiteral())) {
-                    returnExpr = new Expr.IntLiteral(Long.parseLong(
-                            consume(TokenType.NUM_LITERAL, "Expected number literal").getLiteral())
-                    );
-                } else if (ParserStatics.isFloat(peek().getLiteral())) {
-                    returnExpr = new Expr.FloatLiteral(Double.parseDouble(
-                            consume(TokenType.NUM_LITERAL, "Expected number literal").getLiteral())
-                    );
+                Expr returnExpr;
+                returnExpr = parseExprVal();
+
+                switch (peek().getTokenType()) {
+                    case OPERATOR_ADD, OPERATOR_SUB ->
+                        returnExpr = parseAddSub(returnExpr);
+                    case OPERATOR_MUL, OPERATOR_DIV, OPERATOR_MOD ->
+                        returnExpr = parseMulDiv(returnExpr);
+
                 }
+
                 consume(TokenType.SEMI_COLON, "Expected ';', but found: " + peek());
                 return returnExpr;
             }
             case IDENTIFIER -> {
-                Expr returnExpr = null;
+                Expr returnExpr;
+                returnExpr = parseExprVal();
 
-                switch (peek2x().getTokenType()) {
-                    case SEMI_COLON ->
-                        returnExpr = new Expr.Variable(
-                                consume(TokenType.IDENTIFIER, "Expected variable name"
-                                ).getLexeme());
+                switch (peek().getTokenType()) {
+                    case OPERATOR_ADD, OPERATOR_SUB ->
+                            returnExpr = parseAddSub(returnExpr);
+                    case OPERATOR_MUL, OPERATOR_DIV, OPERATOR_MOD ->
+                            returnExpr = parseMulDiv(returnExpr);
 
                 }
 
@@ -221,13 +223,85 @@ public class Parser {
         }
     }
 
+    public Expr.Binary parseAddSub(Expr operand1) {
+        Expr.BinaryOperator operator = Expr.BinaryOperator.getOperatorForLexeme(advance().getLexeme());
+        Expr operand2 = null;
+
+        switch (peek2x().getTokenType()) {
+            case SEMI_COLON -> operand2 = parseExprVal();
+            case OPERATOR_ADD, OPERATOR_SUB -> {
+                operand2 = parseExprVal();
+                return parseAddSub(new Expr.Binary(operand1, operator, operand2));
+            }
+            case OPERATOR_MUL, OPERATOR_DIV, OPERATOR_MOD ->
+                operand2 = parseMulDiv(parseExprVal());
+
+        }
+
+        return new Expr.Binary(operand1, operator, operand2);
+    }
+
+    public Expr.Binary parseMulDiv(Expr operand1) {
+        Expr.BinaryOperator operator = Expr.BinaryOperator.getOperatorForLexeme(advance().getLexeme());
+        Expr operand2 = null;
+
+        switch (peek2x().getTokenType()) {
+            case SEMI_COLON -> operand2 = parseExprVal();
+            case OPERATOR_MUL, OPERATOR_DIV, OPERATOR_MOD -> {
+                operand2 = parseExprVal();
+                return parseMulDiv(new Expr.Binary(operand1, operator, operand2));
+            }
+            case OPERATOR_ADD, OPERATOR_SUB -> {
+                operand2 = parseExprVal();
+                return parseAddSub(new Expr.Binary(operand1, operator, operand2));
+            }
+        }
+
+        return new Expr.Binary(operand1, operator, operand2);
+    }
+
+    public Expr parseExprVal() {
+        if (isExprIntLiteral(peek())) {
+            return new Expr.IntLiteral(Long.parseLong(
+                    consume(TokenType.NUM_LITERAL, "Expected int literal").getLiteral()
+            ));
+        } else if (isExprFloatLiteral(peek())) {
+            return new Expr.FloatLiteral(Double.parseDouble(
+                    consume(TokenType.NUM_LITERAL, "Expected float literal").getLiteral()
+            ));
+        } else if (isExprVar(peek(), peek2x())) {
+            return new Expr.Variable(
+                    consume(TokenType.IDENTIFIER, "Expected variable name").getLexeme()
+            );
+        } else throw new ParserException("Expected expression value");
+    }
+
+    public boolean isExprIntLiteral(Token token) {
+        return token.getTokenType() == TokenType.NUM_LITERAL
+                && ParserStatics.isInteger(token.getLiteral());
+    }
+
+    public boolean isExprFloatLiteral(Token token) {
+        return token.getTokenType() == TokenType.NUM_LITERAL
+                && ParserStatics.isFloat(token.getLiteral());
+    }
+
+    public boolean isExprVar(Token token, Token tokenB) {
+        return token.getTokenType() == TokenType.IDENTIFIER
+                && tokenB.getTokenType() != TokenType.LEFT_P;
+    }
+
+    public boolean isExprVal(Token token, Token tokenB) {
+        return isExprIntLiteral(token) || isExprFloatLiteral(token) || isExprVar(token, tokenB);
+    }
+
     //privates
     private Token peek() {
         return tokens.get(current);
     }
 
     private Token peek2x() {
-        return tokens.get(current + 2);
+        return tokens.get(current + 1);
     }
 
     private Token advance() {
