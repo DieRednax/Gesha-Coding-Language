@@ -47,6 +47,13 @@ public class ParserStatics {
         );
     }
 
+    public static List<TokenType> unaryOperators() {
+        return List.of(
+                TokenType.OPERATOR_INC,
+                TokenType.OPERATOR_DEC
+        );
+    }
+
     public static boolean isInteger(String str) {
         if (str == null) {
             return false;

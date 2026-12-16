@@ -258,7 +258,7 @@ public class Parser {
     }
 
     public Expr parsePowRt() {
-        Expr expr = parseExprVal();
+        Expr expr = parsePostFixUnary();
 
         while (match(
                 TokenType.OPERATOR_POW,
@@ -266,9 +266,26 @@ public class Parser {
         )) {
             Expr.BinaryOperator operator = Expr.BinaryOperator.getOperatorForLexeme(previous().getLexeme());
 
-            Expr right = parseExprVal();
+            Expr right = parsePostFixUnary();
 
             expr = new Expr.Binary(expr, operator, right);
+        }
+
+        return expr;
+    }
+
+    public Expr parsePostFixUnary() {
+        Expr expr;
+
+        if (ParserStatics.unaryOperators().contains(peek2x().getTokenType())) {
+            Expr.Variable var = new Expr.Variable(consume(
+                    TokenType.IDENTIFIER, basicExpectComplexError("<var name>")
+            ).getLexeme());
+            Expr.UnaryOperator operator = Expr.UnaryOperator.getOperatorForLexeme(advance().getLexeme());
+
+            expr = new Expr.Unary(operator, var, true);
+        } else {
+            expr = parseExprVal();
         }
 
         return expr;
