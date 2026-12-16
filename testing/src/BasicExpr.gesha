@@ -1,7 +1,7 @@
 module BasicExpr {
     public fn<void> main() {
-        int a = 3;
-        float b = 4.5;
+//        int a = 3;
+//        float b = 4.5;
 
 //        int c = a + 4 % 2;
 //        int d = a / 3 * 4;
@@ -10,7 +10,12 @@ module BasicExpr {
 //        int d = a / 4;
 //        int f = a;
 
-        int z = a^2 / 3 + 4 * 3\8 - 14;
+//        int z = a^2 / 3 + 4 * 3\8 - 14;
+        int intA = 15;
+        int intB = 0b1101; //binary 13
+        int intCa = 0x0d; //hex 13
+        int intCb = #0d; //hex 13
+        long longA = 15;
 
         return a;
     }
