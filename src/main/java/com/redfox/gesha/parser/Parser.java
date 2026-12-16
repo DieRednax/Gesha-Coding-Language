@@ -212,7 +212,7 @@ public class Parser {
     }
 
     public Expr parseMulDiv() {
-        Expr expr = parseExprVal();
+        Expr expr = parsePowRt();
 
         while (match(
                 TokenType.OPERATOR_MUL,
@@ -223,6 +223,23 @@ public class Parser {
                     Expr.BinaryOperator.getOperatorForLexeme(
                             previous().getLexeme()
                     );
+
+            Expr right = parsePowRt();
+
+            expr = new Expr.Binary(expr, operator, right);
+        }
+
+        return expr;
+    }
+
+    public Expr parsePowRt() {
+        Expr expr = parseExprVal();
+
+        while (match(
+                TokenType.OPERATOR_POW,
+                TokenType.OPERATOR_RT
+        )) {
+            Expr.BinaryOperator operator = Expr.BinaryOperator.getOperatorForLexeme(previous().getLexeme());
 
             Expr right = parseExprVal();
 

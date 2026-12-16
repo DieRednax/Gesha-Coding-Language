@@ -4,11 +4,13 @@ module BasicExpr {
         float b = 4.5;
 
 //        int c = a + 4 % 2;
-        int d = a / 3 * 4;
-        int e = a / 3 + 4 * 8 - 14;
+//        int d = a / 3 * 4;
+//        int e = a / 3 + 4 * 8 - 14;
 //        int e = a + 4 - 5;
 //        int d = a / 4;
 //        int f = a;
+
+        int z = a^2 / 3 + 4 * 3\8 - 14;
 
         return a;
     }
