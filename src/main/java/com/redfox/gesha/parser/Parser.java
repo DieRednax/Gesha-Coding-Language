@@ -36,9 +36,9 @@ public class Parser {
             }
         }
 
-        if (classType == null) throw new ParserException("Expected [module], but found: " + peek());
+        if (classType == null) throw new ParserException(basicExpectComplexError("[module]"));
 
-        className = consume(TokenType.IDENTIFIER, "Expected className after keyword").getLexeme();
+        className = consume(TokenType.IDENTIFIER, basicExpectComplexError("[class name]")).getLexeme();
         functionDecls = parseClassBlock();
 
         return new Decl.ClassDecl(classType, className, functionDecls);
@@ -46,7 +46,7 @@ public class Parser {
 
     public List<Decl.FunctionDecl> parseClassBlock() {
         List<Decl.FunctionDecl> functionDecls = new ArrayList<>();
-        consume(TokenType.LEFT_CP, "Expected '{'");
+        consume(TokenType.LEFT_CP, basicExpectCharsError("{"));
 
         while (check(TokenType.KEYWORD)) {
             if (ParserStatics.functionAccScopeKeywords().contains(peek().getLexeme())) {
@@ -54,7 +54,7 @@ public class Parser {
             }
         }
 
-        consume(TokenType.RIGHT_CP, "Expected '}'");
+        consume(TokenType.RIGHT_CP, basicExpectCharsError("}"));
 
         return functionDecls;
     }
@@ -65,27 +65,27 @@ public class Parser {
         List<Decl.FunctionParam> paramList = new ArrayList<>();
         List<Stmt> stmtList;
 
-        //Expect 'f'
-        if (!check(TokenType.KEYWORD)) throw new ParserException("Expected function decleration 'f'");
-        consumeLexeme("fn", "Expected function decleration 'fn'");
+        //Expect 'fn'
+        if (!check(TokenType.KEYWORD)) throw new ParserException(basicExpectCharsError("fn"));
+        consumeLexeme("fn", basicExpectCharsError("fn"));
 
         //Expect '<'
-        consume(TokenType.LEFT_AP, "Expected opening '<'");
+        consume(TokenType.LEFT_AP, basicExpectCharsError("<"));
 
         //Expect function type
-        if (!check(TokenType.KEYWORD)) throw new ParserException("Expected function type");
+        if (!check(TokenType.KEYWORD)) throw new ParserException(basicExpectComplexError("function type"));
         if (ParserStatics.functionTypes().contains(peek().getLexeme())) {
             functionType = Decl.Type.getTypeForLexeme(advance().getLexeme());
         }
 
         //Expect '>'
-        consume(TokenType.RIGHT_AP, "Expected closing '>'");
+        consume(TokenType.RIGHT_AP, basicExpectCharsError("'>'"));
 
         //Expect function name
-        functionName = consume(TokenType.IDENTIFIER, "Expected function name").getLexeme();
+        functionName = consume(TokenType.IDENTIFIER, basicExpectComplexError("[function name]")).getLexeme();
 
         //Expect '('
-        consume(TokenType.LEFT_P, "Expected '('");
+        consume(TokenType.LEFT_P, basicExpectCharsError("("));
 
         if (check(TokenType.RIGHT_P)) {
             //Expect ')'
@@ -96,7 +96,7 @@ public class Parser {
         }
 
         //Expect '{'
-        consume(TokenType.LEFT_CP, "Expected '{'");
+        consume(TokenType.LEFT_CP, basicExpectCharsError("{"));
 
         //Expect body
         stmtList = parseStmtBlock();
@@ -110,7 +110,7 @@ public class Parser {
         if (!returnStmt) stmtList.add(new Stmt.ReturnStmt(null));
 
         //Expect body end
-        consume(TokenType.RIGHT_CP, "Expected '}'");
+        consume(TokenType.RIGHT_CP, basicExpectCharsError("}"));
 
         return new Decl.FunctionDecl(scope, functionType, functionName, paramList, stmtList);
     }
@@ -129,7 +129,7 @@ public class Parser {
             }
 
             //Expect param Name
-            paramName = consume(TokenType.IDENTIFIER, "Expected parameter name").getLexeme();
+            paramName = consume(TokenType.IDENTIFIER, basicExpectComplexError("[parameter name]")).getLexeme();
 
             paramList.add(new Decl.FunctionParam(paramType, paramName));
 
@@ -409,5 +409,15 @@ public class Parser {
 
     private boolean isAtEnd() {
         return peek().getTokenType() == TokenType.END;
+    }
+
+
+    //Error builders
+    private String basicExpectCharsError(String expected) {
+        return basicExpectComplexError(String.format("'%s'", expected));
+    }
+
+    private String basicExpectComplexError(String expected) {
+        return String.format("Expected %s at line %d, but found '%s'", expected, peek().getLine(), peek().getLexeme());
     }
 }
