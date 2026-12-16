@@ -158,6 +158,7 @@ public class Parser {
                             stmts.add(new Stmt.ReturnStmt(null));
                         } else {
                             Expr returnExpr = parseExpr();
+                            consume(TokenType.SEMI_COLON, "Expected ';'");
                             stmts.add(new Stmt.ReturnStmt(returnExpr));
                         }
                     }
@@ -182,82 +183,129 @@ public class Parser {
         consume(TokenType.ASSIGN_EQ, "Expected '='");
         initExpr = parseExpr();
 
+        consume(TokenType.SEMI_COLON, "Expected ';'");
+
         return new Decl.VariableDecl(varType, varName, initExpr);
     }
 
+//    public Expr parseExpr() {
+//        switch (peek().getTokenType()) {
+//            case NUM_LITERAL -> {
+//                Expr returnExpr;
+//                returnExpr = parseExprVal();
+//
+//                switch (peek().getTokenType()) {
+//                    case OPERATOR_ADD, OPERATOR_SUB ->
+//                        returnExpr = parseAddSub(returnExpr);
+//                    case OPERATOR_MUL, OPERATOR_DIV, OPERATOR_MOD ->
+//                        returnExpr = parseMulDiv(returnExpr);
+//
+//                }
+//
+//                consume(TokenType.SEMI_COLON, "Expected ';', but found: " + peek());
+//                return returnExpr;
+//            }
+//            case IDENTIFIER -> {
+//                Expr returnExpr;
+//                returnExpr = parseExprVal();
+//
+//                switch (peek().getTokenType()) {
+//                    case OPERATOR_ADD, OPERATOR_SUB ->
+//                            returnExpr = parseAddSub(returnExpr);
+//                    case OPERATOR_MUL, OPERATOR_DIV, OPERATOR_MOD ->
+//                            returnExpr = parseMulDiv(returnExpr);
+//
+//                }
+//
+//                consume(TokenType.SEMI_COLON, "Expected ';'");
+//                return returnExpr;
+//            }
+//            default -> {
+//                return null;
+//            }
+//        }
+//    }
+
     public Expr parseExpr() {
-        switch (peek().getTokenType()) {
-            case NUM_LITERAL -> {
-                Expr returnExpr;
-                returnExpr = parseExprVal();
-
-                switch (peek().getTokenType()) {
-                    case OPERATOR_ADD, OPERATOR_SUB ->
-                        returnExpr = parseAddSub(returnExpr);
-                    case OPERATOR_MUL, OPERATOR_DIV, OPERATOR_MOD ->
-                        returnExpr = parseMulDiv(returnExpr);
-
-                }
-
-                consume(TokenType.SEMI_COLON, "Expected ';', but found: " + peek());
-                return returnExpr;
-            }
-            case IDENTIFIER -> {
-                Expr returnExpr;
-                returnExpr = parseExprVal();
-
-                switch (peek().getTokenType()) {
-                    case OPERATOR_ADD, OPERATOR_SUB ->
-                            returnExpr = parseAddSub(returnExpr);
-                    case OPERATOR_MUL, OPERATOR_DIV, OPERATOR_MOD ->
-                            returnExpr = parseMulDiv(returnExpr);
-
-                }
-
-                consume(TokenType.SEMI_COLON, "Expected ';'");
-                return returnExpr;
-            }
-            default -> {
-                return null;
-            }
-        }
+        return parseAddSub();
     }
 
-    public Expr.Binary parseAddSub(Expr operand1) {
-        Expr.BinaryOperator operator = Expr.BinaryOperator.getOperatorForLexeme(advance().getLexeme());
-        Expr operand2 = null;
+//    public Expr.Binary parseAddSub(Expr operand1) {
+//        Expr.BinaryOperator operator = Expr.BinaryOperator.getOperatorForLexeme(advance().getLexeme());
+//        Expr operand2 = null;
+//
+//        switch (peek2x().getTokenType()) {
+//            case SEMI_COLON -> operand2 = parseExprVal();
+//            case OPERATOR_ADD, OPERATOR_SUB -> {
+//                operand2 = parseExprVal();
+//                return parseAddSub(new Expr.Binary(operand1, operator, operand2));
+//            }
+//            case OPERATOR_MUL, OPERATOR_DIV, OPERATOR_MOD ->
+//                operand2 = parseMulDiv(parseExprVal());
+//
+//        }
+//
+//        return new Expr.Binary(operand1, operator, operand2);
+//    }
 
-        switch (peek2x().getTokenType()) {
-            case SEMI_COLON -> operand2 = parseExprVal();
-            case OPERATOR_ADD, OPERATOR_SUB -> {
-                operand2 = parseExprVal();
-                return parseAddSub(new Expr.Binary(operand1, operator, operand2));
-            }
-            case OPERATOR_MUL, OPERATOR_DIV, OPERATOR_MOD ->
-                operand2 = parseMulDiv(parseExprVal());
+    public Expr parseAddSub() {
+        Expr expr = parseMulDiv();
 
+        while (match(
+                TokenType.OPERATOR_ADD,
+                TokenType.OPERATOR_SUB
+        )) {
+            Expr.BinaryOperator operator =
+                    Expr.BinaryOperator.getOperatorForLexeme(
+                            previous().getLexeme()
+                    );
+
+            Expr right = parseMulDiv();
+
+            expr = new Expr.Binary(expr, operator, right);
         }
 
-        return new Expr.Binary(operand1, operator, operand2);
+        return expr;
     }
 
-    public Expr.Binary parseMulDiv(Expr operand1) {
-        Expr.BinaryOperator operator = Expr.BinaryOperator.getOperatorForLexeme(advance().getLexeme());
-        Expr operand2 = null;
+//    public Expr.Binary parseMulDiv(Expr operand1) {
+//        Expr.BinaryOperator operator = Expr.BinaryOperator.getOperatorForLexeme(advance().getLexeme());
+//        Expr operand2 = null;
+//
+//        switch (peek2x().getTokenType()) {
+//            case SEMI_COLON -> operand2 = parseExprVal();
+//            case OPERATOR_MUL, OPERATOR_DIV, OPERATOR_MOD -> {
+//                operand2 = parseExprVal();
+//                return parseMulDiv(new Expr.Binary(operand1, operator, operand2));
+//            }
+//            case OPERATOR_ADD, OPERATOR_SUB -> {
+//                operand2 = parseExprVal();
+//                return parseAddSub(new Expr.Binary(operand1, operator, operand2));
+//            }
+//        }
+//
+//        return new Expr.Binary(operand1, operator, operand2);
+//    }
 
-        switch (peek2x().getTokenType()) {
-            case SEMI_COLON -> operand2 = parseExprVal();
-            case OPERATOR_MUL, OPERATOR_DIV, OPERATOR_MOD -> {
-                operand2 = parseExprVal();
-                return parseMulDiv(new Expr.Binary(operand1, operator, operand2));
-            }
-            case OPERATOR_ADD, OPERATOR_SUB -> {
-                operand2 = parseExprVal();
-                return parseAddSub(new Expr.Binary(operand1, operator, operand2));
-            }
+    public Expr parseMulDiv() {
+        Expr expr = parseExprVal();
+
+        while (match(
+                TokenType.OPERATOR_MUL,
+                TokenType.OPERATOR_DIV,
+                TokenType.OPERATOR_MOD
+        )) {
+            Expr.BinaryOperator operator =
+                    Expr.BinaryOperator.getOperatorForLexeme(
+                            previous().getLexeme()
+                    );
+
+            Expr right = parseExprVal();
+
+            expr = new Expr.Binary(expr, operator, right);
         }
 
-        return new Expr.Binary(operand1, operator, operand2);
+        return expr;
     }
 
     public Expr parseExprVal() {
@@ -353,6 +401,10 @@ public class Parser {
         }
 
         throw new ParserException(message);
+    }
+
+    private Token previous() {
+        return tokens.get(current - 1);
     }
 
     private boolean isAtEnd() {
