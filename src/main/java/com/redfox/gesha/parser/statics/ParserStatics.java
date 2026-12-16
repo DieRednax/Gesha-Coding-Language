@@ -1,5 +1,7 @@
 package com.redfox.gesha.parser.statics;
 
+import com.redfox.gesha.tokenizer.TokenType;
+
 import java.util.List;
 
 public class ParserStatics {
@@ -32,6 +34,16 @@ public class ParserStatics {
                 "long",
                 "float",
                 "double"
+        );
+    }
+
+    public static List<TokenType> assignmentOperators() {
+        return List.of(
+                TokenType.ASSIGN_EQ,
+                TokenType.ASSIGN_ADD,
+                TokenType.ASSIGN_SUB,
+                TokenType.ASSIGN_MUL,
+                TokenType.ASSIGN_DIV
         );
     }
 

@@ -165,7 +165,14 @@ public class Parser {
                     }
                 }
                 case IDENTIFIER -> {
-
+                    if (peek2x().getTokenType() != TokenType.LEFT_P && peek2x().getTokenType() != TokenType.DOT_OPERATOR) {
+                        stmts.add(new Stmt.ExprStmt(parseExpr()));
+                        consume(TokenType.SEMI_COLON, basicExpectCharsError(";"));
+                    }
+                }
+                case NUM_LITERAL -> {
+                    stmts.add(new Stmt.ExprStmt(parseExpr()));
+                    consume(TokenType.SEMI_COLON, basicExpectCharsError(";"));
                 }
             }
         }
@@ -188,7 +195,25 @@ public class Parser {
     }
 
     public Expr parseExpr() {
-        return parseAddSub();
+        return parseAssignment();
+    }
+
+    public Expr parseAssignment() {
+        Expr expr;
+
+        if (ParserStatics.assignmentOperators().contains(peek2x().getTokenType())) {
+            Expr.Variable var = new Expr.Variable(consume(
+                    TokenType.IDENTIFIER, basicExpectComplexError("<var name>")).getLexeme()
+            );
+            Expr.AssignmentOperator operator = Expr.AssignmentOperator.getOperatorForLexeme(advance().getLexeme());
+            Expr right = parseAddSub();
+
+            expr = new Expr.Assignment(var, operator, right);
+        } else {
+            expr = parseAddSub();
+        }
+
+        return expr;
     }
 
     public Expr parseAddSub() {
