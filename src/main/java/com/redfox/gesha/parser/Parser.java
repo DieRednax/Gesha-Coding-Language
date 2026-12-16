@@ -8,6 +8,7 @@ import com.redfox.gesha.parser.statics.ParserStatics;
 import com.redfox.gesha.tokenizer.Token;
 import com.redfox.gesha.tokenizer.TokenType;
 import lombok.Getter;
+import lombok.NonNull;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -258,7 +259,7 @@ public class Parser {
     }
 
     public Expr parsePowRt() {
-        Expr expr = parsePostFixUnary();
+        Expr expr = parsePreFixUnary();
 
         while (match(
                 TokenType.OPERATOR_POW,
@@ -266,9 +267,27 @@ public class Parser {
         )) {
             Expr.BinaryOperator operator = Expr.BinaryOperator.getOperatorForLexeme(previous().getLexeme());
 
-            Expr right = parsePostFixUnary();
+            Expr right = parsePreFixUnary();
 
             expr = new Expr.Binary(expr, operator, right);
+        }
+
+        return expr;
+    }
+
+    public Expr parsePreFixUnary() {
+        Expr expr;
+
+        if (ParserStatics.unaryOperators().contains(peek().getTokenType())) {
+            Expr.UnaryOperator operator = Expr.UnaryOperator.getOperatorForLexeme(advance().getLexeme());
+
+            Expr.Variable var = new Expr.Variable(consume(
+                    TokenType.IDENTIFIER, basicExpectComplexError("<var name>")
+            ).getLexeme());
+
+            expr = new Expr.Unary(operator, var, false);
+        } else {
+            expr = parsePostFixUnary();
         }
 
         return expr;
@@ -307,17 +326,17 @@ public class Parser {
         } else throw new ParserException(basicExpectComplexError("<expression value>"));
     }
 
-    public boolean isExprIntLiteral(Token token) {
+    public boolean isExprIntLiteral(@NonNull Token token) {
         return token.getTokenType() == TokenType.NUM_LITERAL
                 && ParserStatics.isInteger(token.getLiteral());
     }
 
-    public boolean isExprFloatLiteral(Token token) {
+    public boolean isExprFloatLiteral(@NonNull Token token) {
         return token.getTokenType() == TokenType.NUM_LITERAL
                 && ParserStatics.isFloat(token.getLiteral());
     }
 
-    public boolean isExprVar(Token token, Token tokenB) {
+    public boolean isExprVar(@NonNull Token token, Token tokenB) {
         return token.getTokenType() == TokenType.IDENTIFIER
                 && tokenB.getTokenType() != TokenType.LEFT_P;
     }
@@ -350,7 +369,7 @@ public class Parser {
         return peek().getLexeme().equals(lexeme);
     }
 
-    private boolean match(TokenType... types) {
+    private boolean match(TokenType @NonNull ... types) {
         for (TokenType type : types) {
             if (check(type)) {
                 advance();
@@ -360,7 +379,7 @@ public class Parser {
 
         return false;
     }
-    private boolean matchLexeme(String... lexemes) {
+    private boolean matchLexeme(String @NonNull ... lexemes) {
         for (String lexeme : lexemes) {
             if (checkLexeme(lexeme)) {
                 advance();
@@ -396,11 +415,11 @@ public class Parser {
 
 
     //Error builders
-    private String basicExpectCharsError(String expected) {
+    private @NonNull String basicExpectCharsError(String expected) {
         return basicExpectComplexError(String.format("'%s'", expected));
     }
 
-    private String basicExpectComplexError(String expected) {
+    private @NonNull String basicExpectComplexError(String expected) {
         return String.format("Expected %s at line %d, but found '%s'", expected, peek().getLine(), peek().getLexeme());
     }
 }

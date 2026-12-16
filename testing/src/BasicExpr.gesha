@@ -18,6 +18,7 @@ module BasicExpr {
         z--;
 
         int x = 4^z++;
+        int x = 4 ^ ++z;
 
 //        return a;
     }
