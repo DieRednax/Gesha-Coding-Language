@@ -151,28 +151,62 @@ public class Lexer {
 
         String lexeme = currentLexeme().replace("#", "0x");
 
-        try {
-            if (lexeme.contains("0b") || lexeme.contains("0x")) {
-                addToken(tokens, TokenType.NUM_LITERAL,
-                        Long.toString(TokenStatics.parseAnyStringToLong(lexeme)), lexeme);
-            } else {
-                if (TokenStatics.isLong(lexeme)) {
-                    Long value = Long.parseLong(lexeme);
-                    addToken(tokens, TokenType.NUM_LITERAL,
-                            value.toString(), lexeme);
-                } else if (TokenStatics.isDouble(lexeme)) {
-                    Double value = Double.parseDouble(lexeme);
-                    addToken(tokens, TokenType.NUM_LITERAL,
-                            value.toString(), lexeme);
-                } else {
-                    throw new LexerException("Invalid number literal: " + lexeme
-                            + " at line " + line);
-                }
+        boolean floatLiteral = false;
+
+        if (peek() == 'F' || peek() == 'f') {
+            if (!lexeme.startsWith("0x") && !lexeme.startsWith("0b")) {
+                advance();
+                floatLiteral = true;
             }
+        }
+
+        try {
+            if (lexeme.startsWith("0b")
+                    || lexeme.startsWith("0x")) {
+
+                long value = TokenStatics.parseAnyStringToLong(lexeme);
+
+                addToken(
+                        tokens,
+                        TokenType.NUM_LITERAL,
+                        Long.toString(value),
+                        lexeme
+                );
+
+            } else if (lexeme.contains(".") || floatLiteral) {
+
+                double value = Double.parseDouble(lexeme);
+
+                if (!Double.isFinite(value)) {
+                    throw new LexerException(
+                            "Double literal out of range: "
+                                    + lexeme + " at line " + line
+                    );
+                }
+
+                addToken(
+                        tokens,
+                        TokenType.NUM_LITERAL,
+                        Double.toString(value),
+                        lexeme + "f"
+                );
+
+            } else {
+
+                long value = Long.parseLong(lexeme);
+
+                addToken(
+                        tokens,
+                        TokenType.NUM_LITERAL,
+                        Long.toString(value),
+                        lexeme
+                );
+            }
+
         } catch (NumberFormatException e) {
             throw new LexerException(
-                    "Invalid number literal: " + lexeme
-                            + " at line " + line,
+                    "Invalid or out-of-range number literal: "
+                            + lexeme + " at line " + line,
                     e
             );
         }

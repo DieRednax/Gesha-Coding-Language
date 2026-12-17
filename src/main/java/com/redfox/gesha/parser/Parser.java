@@ -374,12 +374,14 @@ public class Parser {
 
     public boolean isExprIntLiteral(@NonNull Token token) {
         return token.getTokenType() == TokenType.NUM_LITERAL
-                && ParserStatics.isInteger(token.getLiteral());
+                && ParserStatics.isInteger(token.getLiteral())
+                && !token.getLexeme().endsWith("f");
     }
 
     public boolean isExprFloatLiteral(@NonNull Token token) {
         return token.getTokenType() == TokenType.NUM_LITERAL
-                && ParserStatics.isFloat(token.getLiteral());
+                && ParserStatics.isFloat(token.getLiteral())
+                && token.getLexeme().endsWith("f");
     }
 
     public boolean isExprVar(@NonNull Token token, Token tokenB) {

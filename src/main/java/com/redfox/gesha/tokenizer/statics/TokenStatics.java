@@ -21,12 +21,12 @@ public class TokenStatics {
 
     public static List<Character> getHexCharacters() {
         return List.of(
-                'a',
-                'b',
-                'c',
-                'd',
-                'e',
-                'f'
+                'a', 'A',
+                'b', 'B',
+                'c', 'C',
+                'd', 'D',
+                'e', 'E',
+                'f', 'F'
         );
     }
 
