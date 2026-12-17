@@ -134,13 +134,9 @@ public class Parser {
 
             paramList.add(new Decl.FunctionParam(paramType, paramName));
 
-            System.out.println(peek());
-
             //Check if should end with:
             //   Expect ')'
             paramListEnd = check(TokenType.RIGHT_P);
-
-            System.out.println(paramListEnd);
 
             //Expect ','
             if (!paramListEnd) {
