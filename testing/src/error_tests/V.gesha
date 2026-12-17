@@ -1,0 +1,6 @@
+module Main {
+    public fn<void> main() {
+            int a = 1
+            return;
+}
+}

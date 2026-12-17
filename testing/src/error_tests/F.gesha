@@ -1,0 +1,3 @@
+module Main {
+    public fn<void> main();
+}

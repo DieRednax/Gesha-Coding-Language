@@ -102,7 +102,7 @@ public class Lexer {
                 } else if (Character.isLetter(c) || c == '_') {
                     scanIdentifier(tokens);
                 } else {
-                    throw new RuntimeException(
+                    throw new LexerException(
                             "Unexpected character '" + c + "' at line " + line
                     );
                 }
@@ -156,18 +156,21 @@ public class Lexer {
                 addToken(tokens, TokenType.NUM_LITERAL,
                         Long.toString(TokenStatics.parseAnyStringToLong(lexeme)), lexeme);
             } else {
-                if (TokenStatics.isInteger(lexeme)) {
+                if (TokenStatics.isLong(lexeme)) {
                     Long value = Long.parseLong(lexeme);
                     addToken(tokens, TokenType.NUM_LITERAL,
                             value.toString(), lexeme);
-                } else {
+                } else if (TokenStatics.isDouble(lexeme)) {
                     Double value = Double.parseDouble(lexeme);
                     addToken(tokens, TokenType.NUM_LITERAL,
                             value.toString(), lexeme);
+                } else {
+                    throw new LexerException("Invalid number literal: " + lexeme
+                            + " at line " + line);
                 }
             }
         } catch (NumberFormatException e) {
-            throw new RuntimeException(
+            throw new LexerException(
                     "Invalid number literal: " + lexeme
                             + " at line " + line,
                     e

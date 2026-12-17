@@ -1,0 +1,9 @@
+module Main {
+    public fn<void> main() {
+            doNothing();
+}
+
+    private fn<void> doNothing() {
+            return;
+            }
+            }

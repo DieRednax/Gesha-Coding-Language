@@ -80,12 +80,24 @@ public class TokenStatics {
         return isNegative ? -result : result;
     }
 
-    public static boolean isInteger(String str) {
+    public static boolean isLong(String str) {
         if (str == null) {
             return false;
         }
         try {
             Long.parseLong(str);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    public static boolean isDouble(String str) {
+        if (str == null) {
+            return false;
+        }
+        try {
+            Double.parseDouble(str);
             return true;
         } catch (NumberFormatException e) {
             return false;

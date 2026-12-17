@@ -24,7 +24,9 @@ public class Parser {
     }
 
     public Program parseProgram() {
-        return new Program(parseClass());
+        Program program = new Program(parseClass());
+        consume(TokenType.END, basicExpectComplexError("End of file"));
+        return program;
     }
 
     public Decl.ClassDecl parseClass() {
@@ -37,8 +39,13 @@ public class Parser {
             }
         }
 
-        if (classType == null) throw new ParserException(basicExpectComplexError("[module]"));
+        if (classType == null) throw new ParserException(basicExpectComplexError("class keyword [module]"));
 
+        if (check(TokenType.KEYWORD)) {
+            throw new ParserException(
+                    complexShouldBeError("Class name may not be keyword. Found '" + peek().getLexeme() + "'")
+            );
+        }
         className = consume(TokenType.IDENTIFIER, basicExpectComplexError("<class name>")).getLexeme();
         functionDecls = parseClassBlock();
 
@@ -52,7 +59,16 @@ public class Parser {
         while (check(TokenType.KEYWORD)) {
             if (ParserStatics.functionAccScopeKeywords().contains(peek().getLexeme())) {
                 functionDecls.add(parseFunction(Decl.Scope.getScopeForLexeme(advance().getLexeme())));
+            } else {
+                if (checkLexeme("fn")) {
+                    throw new ParserException(basicExpectComplexError("Access modifier [public/private]"));
+                }
+                throw new ParserException(basicExpectComplexError("Function declaration"));
             }
+        }
+
+        if (check(TokenType.IDENTIFIER)) {
+            throw new ParserException(basicExpectComplexError("Function declaration"));
         }
 
         consumeCharSeq(TokenType.RIGHT_CP, "}");
@@ -172,10 +188,15 @@ public class Parser {
                         }
                     }
                 }
-                case IDENTIFIER, NUM_LITERAL -> {
+                case OPERATOR_INC, OPERATOR_DEC, IDENTIFIER, NUM_LITERAL -> {
                     stmts.add(new Stmt.ExprStmt(parseExpr()));
                     consumeSemiColon();
                 }
+                default ->
+                    throw new ParserException(complexShouldBeError(
+                            "Expected statements in function body but found '" + peek().getLexeme() + "'."
+                    ));
+
             }
         }
 
@@ -335,7 +356,7 @@ public class Parser {
         consumeCharSeq(TokenType.LEFT_P, "(");
         List<Expr> params = new ArrayList<>();
 
-        boolean isAtParamListEnd = false;
+        boolean isAtParamListEnd = check(TokenType.RIGHT_P);
         while (!isAtParamListEnd) {
             params.add(parseExpr());
 
@@ -382,7 +403,9 @@ public class Parser {
     }
 
     private Token peek2x() {
-        return tokens.get(current + 1);
+        if (tokens.size() > current + 1) {
+            return tokens.get(current + 1);
+        } else throw new ParserException(complexShouldBeError("File ended abruptly."));
     }
 
     private Token advance() {
@@ -458,6 +481,16 @@ public class Parser {
     }
 
     private @NonNull String basicExpectComplexError(String expected) {
-        return String.format("Expected %s at line %d, but found '%s'", expected, peek().getLine(), peek().getLexeme());
+        if (current > 0) {
+            return String.format("Expected %s after '%s' at line %d, but found '%s'",
+                    expected, previous().getLexeme(), peek().getLine(), peek().getLexeme());
+        } else {
+            return String.format("Expected %s at line %d, but found '%s'",
+                    expected, peek().getLine(), peek().getLexeme());
+        }
+    }
+
+    private @NonNull String complexShouldBeError(String msg) {
+        return msg + " (line " + peek().getLine() + ")";
     }
 }
