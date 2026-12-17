@@ -47,7 +47,7 @@ public class Parser {
 
     public List<Decl.FunctionDecl> parseClassBlock() {
         List<Decl.FunctionDecl> functionDecls = new ArrayList<>();
-        consume(TokenType.LEFT_CP, basicExpectCharsError("{"));
+        consumeCharSeq(TokenType.LEFT_CP, "{");
 
         while (check(TokenType.KEYWORD)) {
             if (ParserStatics.functionAccScopeKeywords().contains(peek().getLexeme())) {
@@ -55,7 +55,7 @@ public class Parser {
             }
         }
 
-        consume(TokenType.RIGHT_CP, basicExpectCharsError("}"));
+        consumeCharSeq(TokenType.RIGHT_CP, "}");
 
         return functionDecls;
     }
@@ -71,7 +71,7 @@ public class Parser {
         consumeLexeme("fn", basicExpectCharsError("fn"));
 
         //Expect '<'
-        consume(TokenType.LEFT_AP, basicExpectCharsError("<"));
+        consumeCharSeq(TokenType.LEFT_AP, "<");
 
         //Expect function type
         if (!check(TokenType.KEYWORD)) throw new ParserException(basicExpectComplexError("function type"));
@@ -80,13 +80,13 @@ public class Parser {
         }
 
         //Expect '>'
-        consume(TokenType.RIGHT_AP, basicExpectCharsError(">"));
+        consumeCharSeq(TokenType.RIGHT_AP, ">");
 
         //Expect function name
         functionName = consume(TokenType.IDENTIFIER, basicExpectComplexError("<function name>")).getLexeme();
 
         //Expect '('
-        consume(TokenType.LEFT_P, basicExpectCharsError("("));
+        consumeCharSeq(TokenType.LEFT_P, ")");
 
         if (check(TokenType.RIGHT_P)) {
             //Expect ')'
@@ -97,7 +97,7 @@ public class Parser {
         }
 
         //Expect '{'
-        consume(TokenType.LEFT_CP, basicExpectCharsError("{"));
+        consumeCharSeq(TokenType.LEFT_CP, "{");
 
         //Expect body
         stmtList = parseStmtBlock();
@@ -111,7 +111,7 @@ public class Parser {
         if (!returnStmt) stmtList.add(new Stmt.ReturnStmt(null));
 
         //Expect body end
-        consume(TokenType.RIGHT_CP, basicExpectCharsError("}"));
+        consumeCharSeq(TokenType.RIGHT_CP, "}");
 
         return new Decl.FunctionDecl(scope, functionType, functionName, paramList, stmtList);
     }
@@ -144,11 +144,11 @@ public class Parser {
 
             //Expect ','
             if (!paramListEnd) {
-                consume(TokenType.COMMA, basicExpectCharsError(","));
+                consumeCharSeq(TokenType.COMMA, ",");
             }
         }
 
-        consume(TokenType.RIGHT_P, basicExpectCharsError(")"));
+        consumeCharSeq(TokenType.RIGHT_P, ")");
 
         return paramList;
     }
@@ -194,7 +194,7 @@ public class Parser {
         varType = Decl.Type.getTypeForLexeme(consume(TokenType.KEYWORD, basicExpectComplexError("var type")).getLexeme());
         varName = consume(TokenType.IDENTIFIER, basicExpectComplexError("<var name>")).getLexeme();
 
-        consume(TokenType.ASSIGN_EQ, basicExpectCharsError("="));
+        consumeCharSeq(TokenType.ASSIGN_EQ, "=");
         initExpr = parseExpr();
 
         return new Decl.VariableDecl(varType, varName, initExpr);
@@ -336,7 +336,7 @@ public class Parser {
     public Expr.CallExpr parseMetCall() {
         String methodName = consume(TokenType.IDENTIFIER, basicExpectComplexError("<method name>")).getLexeme();
 
-        consume(TokenType.LEFT_P, basicExpectCharsError("("));
+        consumeCharSeq(TokenType.LEFT_P, "(");
         List<Expr> params = new ArrayList<>();
 
         boolean isAtParamListEnd = false;
@@ -346,11 +346,11 @@ public class Parser {
             isAtParamListEnd = check(TokenType.RIGHT_P);
 
             if (!isAtParamListEnd) {
-                consume(TokenType.COMMA, basicExpectCharsError(","));
+                consumeCharSeq(TokenType.COMMA, ",");
             }
         }
 
-        consume(TokenType.RIGHT_P, basicExpectCharsError(")"));
+        consumeCharSeq(TokenType.RIGHT_P, ")");
 
         return new Expr.CallExpr(methodName, params);
     }
@@ -449,9 +449,12 @@ public class Parser {
     }
 
     private Token consumeSemiColon() {
-        return consume(TokenType.SEMI_COLON, basicExpectCharsError(";"));
+        return consumeCharSeq(TokenType.SEMI_COLON, ";");
     }
 
+    private Token consumeCharSeq(TokenType tokenType, String charSeq) {
+        return consume(tokenType, basicExpectCharsError(charSeq));
+    }
 
     //Error builders
     private @NonNull String basicExpectCharsError(String expected) {
