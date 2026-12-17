@@ -376,8 +376,8 @@ public class Parser {
     }
 
     public boolean isExprVal(Token token, Token tokenB) {
-        return isExprIntLiteral(token) || isExprFloatLiteral(token) || isExprVar(token, tokenB);
-        //TODO: isExprMetCall()
+        return isExprIntLiteral(token) || isExprFloatLiteral(token)
+                || isExprVar(token, tokenB) || isExprMetCall(token, tokenB);
     }
 
     //privates
