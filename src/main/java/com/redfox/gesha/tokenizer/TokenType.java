@@ -38,6 +38,7 @@ public enum TokenType {
 //    OPERATOR_GE,
 
     SEMI_COLON,
+    COMMA,
 
     END
 

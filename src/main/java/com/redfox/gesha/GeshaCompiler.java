@@ -67,6 +67,7 @@ public class GeshaCompiler {
         Parser parser = new Parser(tokens);
         System.out.println("Parsing...");
         Program ast = parser.parseProgram();
+//        Program ast = new Program(null);
         // AST tree test
 /*
         Program testProgram = new Program(new Decl.ClassDecl(Decl.ClassType.MODULE, "Main", List.of(

@@ -10,16 +10,23 @@ module BasicExpr {
 //        int d = a / 4;
 //        int f = a;
 
-        int z = a^2 / 3 + 4 * 3\8 - 14;
-
-        z += a^2 / 3 + 4 * 3\8 - 14;
-
-        z++;
-        z--;
-
-        int x = 4^z++;
-        int x = 4 ^ ++z;
+//        int z = a^2 / 3 + 4 * 3\8 - 14;
+//
+        int y = a^2 / 3 + 4 * 3\8 - add(14, 3);
+//
+//        z++;
+//        z--;
+//
+//        int x = 4^z++;
+//        int x = 4 ^ ++z;
 
 //        return a;
+
+        System.out.println(3);
+        System.out.println(add(add(1, 2), 3));
+    }
+
+    public fn<int> add(int a, int b) {
+        return a + b;
     }
 }

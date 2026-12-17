@@ -134,10 +134,21 @@ public class Parser {
 
             paramList.add(new Decl.FunctionParam(paramType, paramName));
 
+            System.out.println(peek());
+
             //Check if should end with:
             //   Expect ')'
             paramListEnd = check(TokenType.RIGHT_P);
+
+            System.out.println(paramListEnd);
+
+            //Expect ','
+            if (!paramListEnd) {
+                consume(TokenType.COMMA, basicExpectCharsError(","));
+            }
         }
+
+        consume(TokenType.RIGHT_P, basicExpectCharsError(")"));
 
         return paramList;
     }
@@ -150,7 +161,7 @@ public class Parser {
                 case KEYWORD -> {
                     if (ParserStatics.varTypes().contains(peek().getLexeme())) {
                         stmts.add(new Stmt.VarDeclStmt(parseVarDecl()));
-                        consume(TokenType.SEMI_COLON, basicExpectCharsError(";"));
+                        consumeSemiColon();
                     }
 
                     if (checkLexeme("return")) {
@@ -160,20 +171,14 @@ public class Parser {
                             stmts.add(new Stmt.ReturnStmt(null));
                         } else {
                             Expr returnExpr = parseExpr();
-                            consume(TokenType.SEMI_COLON, basicExpectCharsError(";"));
+                            consumeSemiColon();
                             stmts.add(new Stmt.ReturnStmt(returnExpr));
                         }
                     }
                 }
-                case IDENTIFIER -> {
-                    if (peek2x().getTokenType() != TokenType.LEFT_P && peek2x().getTokenType() != TokenType.DOT_OPERATOR) {
-                        stmts.add(new Stmt.ExprStmt(parseExpr()));
-                        consume(TokenType.SEMI_COLON, basicExpectCharsError(";"));
-                    }
-                }
-                case NUM_LITERAL -> {
+                case IDENTIFIER, NUM_LITERAL -> {
                     stmts.add(new Stmt.ExprStmt(parseExpr()));
-                    consume(TokenType.SEMI_COLON, basicExpectCharsError(";"));
+                    consumeSemiColon();
                 }
             }
         }
@@ -323,7 +328,31 @@ public class Parser {
             return new Expr.Variable(
                     consume(TokenType.IDENTIFIER, basicExpectComplexError("<var name>")).getLexeme()
             );
+        } else if (isExprMetCall(peek(), peek2x())) {
+            return parseMetCall();
         } else throw new ParserException(basicExpectComplexError("<expression value>"));
+    }
+
+    public Expr.CallExpr parseMetCall() {
+        String methodName = consume(TokenType.IDENTIFIER, basicExpectComplexError("<method name>")).getLexeme();
+
+        consume(TokenType.LEFT_P, basicExpectCharsError("("));
+        List<Expr> params = new ArrayList<>();
+
+        boolean isAtParamListEnd = false;
+        while (!isAtParamListEnd) {
+            params.add(parseExpr());
+
+            isAtParamListEnd = check(TokenType.RIGHT_P);
+
+            if (!isAtParamListEnd) {
+                consume(TokenType.COMMA, basicExpectCharsError(","));
+            }
+        }
+
+        consume(TokenType.RIGHT_P, basicExpectCharsError(")"));
+
+        return new Expr.CallExpr(methodName, params);
     }
 
     public boolean isExprIntLiteral(@NonNull Token token) {
@@ -341,8 +370,14 @@ public class Parser {
                 && tokenB.getTokenType() != TokenType.LEFT_P;
     }
 
+    public boolean isExprMetCall(@NonNull Token token, Token tokenB) {
+        return token.getTokenType() == TokenType.IDENTIFIER
+                && tokenB.getTokenType() == TokenType.LEFT_P;
+    }
+
     public boolean isExprVal(Token token, Token tokenB) {
         return isExprIntLiteral(token) || isExprFloatLiteral(token) || isExprVar(token, tokenB);
+        //TODO: isExprMetCall()
     }
 
     //privates
@@ -411,6 +446,10 @@ public class Parser {
 
     private boolean isAtEnd() {
         return peek().getTokenType() == TokenType.END;
+    }
+
+    private Token consumeSemiColon() {
+        return consume(TokenType.SEMI_COLON, basicExpectCharsError(";"));
     }
 
 

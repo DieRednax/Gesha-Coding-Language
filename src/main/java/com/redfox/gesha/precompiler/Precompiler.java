@@ -16,6 +16,8 @@ public class Precompiler {
                 %s
                 """, src); //import java.lang.System; \n import java.lang.String;
 
+        precompiledCode = precompiledCode.replace("System.out.println", "__println");
+
         return PrecompileOutputData.builder()
                 .outputSrc(precompiledCode)
                 .lineOffset(lineOffset)

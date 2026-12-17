@@ -14,7 +14,8 @@ public class TokenStatics {
                 "int",
                 "long",
                 "float",
-                "double"
+                "double",
+                "return"
         );
     }
 
