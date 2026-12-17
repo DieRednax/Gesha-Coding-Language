@@ -154,10 +154,10 @@ public class Lexer {
         try {
             if (lexeme.contains("0b") || lexeme.contains("0x")) {
                 addToken(tokens, TokenType.NUM_LITERAL,
-                        Integer.toString(TokenStatics.parseAnyStringToInteger(lexeme)), lexeme);
+                        Long.toString(TokenStatics.parseAnyStringToLong(lexeme)), lexeme);
             } else {
                 if (TokenStatics.isInteger(lexeme)) {
-                    Integer value = Integer.parseInt(lexeme);
+                    Long value = Long.parseLong(lexeme);
                     addToken(tokens, TokenType.NUM_LITERAL,
                             value.toString(), lexeme);
                 } else {

@@ -42,7 +42,7 @@ public class TokenStatics {
         }
     }
 
-    public static int parseAnyStringToInteger(String input) {
+    public static long parseAnyStringToLong(String input) {
         if (input == null) {
             throw new IllegalArgumentException("Input string cannot be null");
         }
@@ -62,18 +62,18 @@ public class TokenStatics {
             cleanInput = cleanInput.substring(1);
         }
 
-        int result;
+        long result;
 
         // Detect format and parse accordingly
         if (cleanInput.startsWith("0x")) {
             // Hexadecimal (Base 16)
-            result = Integer.parseInt(cleanInput.substring(2), 16);
+            result = Long.parseLong(cleanInput.substring(2), 16);
         } else if (cleanInput.startsWith("0b")) {
             // Binary (Base 2)
-            result = Integer.parseInt(cleanInput.substring(2), 2);
+            result = Long.parseLong(cleanInput.substring(2), 2);
         } else {
             // Decimal (Base 10)
-            result = Integer.parseInt(cleanInput, 10);
+            result = Long.parseLong(cleanInput, 10);
         }
 
         // Apply the sign back

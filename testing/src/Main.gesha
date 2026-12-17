@@ -16,6 +16,9 @@ module Main {
          t2 *= 2;
          t2 /= 2;
 
+         int y = a^2 / 3 + 4 * 3\8 - add(14, 3);
+         int z = ++t2 * 64;
+
          System.out.println(c);
 
          //arithmic ops
@@ -33,6 +36,7 @@ module Main {
          int intCa = 0x0d; //hex 13
          int intCb = #0d; //hex 13
          long longA = 15;
+         long longB = 9223372036854775807;
 
     //        float floatA = 15.f;
     //        float floatB = 15f;
@@ -40,8 +44,10 @@ module Main {
     //        double doubleA = 15.d;
     //        double doubleB = 15d;
          double doubleC = 15.5;
+         double doubleD = 179769313486231570000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000;
 
-         //function calls
+
+                 //function calls
          int printAddRes = printAdd(15, 10);
 
          System.out.println(addFloat(14.3, 0.7));
@@ -53,7 +59,11 @@ module Main {
          return result;
     }
 
-    private fn<float> addFloat(int a, int b) {
+    public fn<int> add(int a, int b) {
+         return a + b;
+    }
+
+    private fn<float> addFloat(float a, float b) {
         return a + b;
     }
 }
