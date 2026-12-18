@@ -51,6 +51,11 @@ public sealed interface Decl permits
             }
             return type;
         }
+
+        @Override
+        public String toString() {
+            return lexeme;
+        }
     }
 
     enum Scope {

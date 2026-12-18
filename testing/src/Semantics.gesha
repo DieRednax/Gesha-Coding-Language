@@ -1,0 +1,7 @@
+module Semantics {
+    public fn<void> main(int f, long g, int h) {
+        int a = 1;
+        long c = 2;
+        int b = 4;
+    }
+}

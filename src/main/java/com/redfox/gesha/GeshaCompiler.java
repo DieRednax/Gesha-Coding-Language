@@ -4,6 +4,10 @@ import com.redfox.gesha.ast.*;
 import com.redfox.gesha.parser.Parser;
 import com.redfox.gesha.precompiler.PrecompileOutputData;
 import com.redfox.gesha.precompiler.Precompiler;
+import com.redfox.gesha.semantic.SemanticAnalyzer;
+import com.redfox.gesha.semantic.domain.FunctionSignature;
+import com.redfox.gesha.semantic.domain.ProgramSemantics;
+import com.redfox.gesha.semantic.domain.VarSignature;
 import com.redfox.gesha.tokenizer.Lexer;
 import com.redfox.gesha.tokenizer.Token;
 
@@ -13,6 +17,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 public class GeshaCompiler {
     public static void main(String[] args) {
@@ -67,7 +73,26 @@ public class GeshaCompiler {
         Parser parser = new Parser(tokens);
         System.out.println("Parsing...");
         Program ast = parser.parseProgram();
-//        Program ast = new Program(null);
+
+        SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer(ast);
+        System.out.println("Analyzing semantics...");
+        ProgramSemantics analyzedAstSemantics = semanticAnalyzer.analyze();
+        Program analyzedAst = analyzedAstSemantics.program();
+
+        StringBuilder programSemanticsString = new StringBuilder();
+        programSemanticsString.append("FunctionSignatures:\n");
+        for (FunctionSignature functionSignature : analyzedAstSemantics.functionSignatures()) {
+            programSemanticsString.append(functionSignature).append("\n");
+        }
+        programSemanticsString.append("\n\n=====================\nVarSignatures\n");
+        for (String functionName : analyzedAstSemantics.varSignatures().keySet()) {
+            programSemanticsString.append(functionName).append(":\n");
+            Map<Integer, VarSignature> sortedVarMap = new TreeMap<>(analyzedAstSemantics.varSignatures().get(functionName));
+            for (Integer byteKey : sortedVarMap.keySet()) {
+                programSemanticsString.append("\t").append(byteKey).append(": ")
+                        .append(sortedVarMap.get(byteKey)).append("\n");
+            }
+        }
         // AST tree test
 /*
         Program testProgram = new Program(new Decl.ClassDecl(Decl.ClassType.MODULE, "Main", List.of(
@@ -104,10 +129,14 @@ public class GeshaCompiler {
             Path outPathTokens = Path.of(args[1] + "/tokens.rft");
             Path outPathPrecompiledSrc = Path.of(args[1] + "/precompiled.gesha");
             Path outASTTree = Path.of(args[1] + "/ast.rftree");
+            Path outAnalyzedAstSemantics = Path.of(args[1] + "/analyzed.rfs");
+            Path outAnalyzedASTTree = Path.of(args[1] + "/analyzed.rftree");
 
             createOrWriteFile(outPathPrecompiledSrc, precompiledSrc.getOutputSrc());
             createOrWriteFile(outPathTokens, tokensSB.toString());
             createOrWriteFile(outASTTree, AstPrinter.print(ast));
+            createOrWriteFile(outAnalyzedAstSemantics, programSemanticsString.toString());
+            createOrWriteFile(outAnalyzedASTTree, AstPrinter.print(analyzedAst));
         } catch (IOException e) {
             e.printStackTrace();
         }
