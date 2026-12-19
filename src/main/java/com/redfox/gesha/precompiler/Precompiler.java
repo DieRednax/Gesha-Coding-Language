@@ -16,7 +16,10 @@ public class Precompiler {
                 %s
                 """, src); //import java.lang.System; \n import java.lang.String;
 
-        precompiledCode = precompiledCode.replace("System.out.println", "__println");
+        precompiledCode = precompiledCode.replace("System.out.printlni", "__printlni");
+        precompiledCode = precompiledCode.replace("System.out.printlnl", "__printlnl");
+        precompiledCode = precompiledCode.replace("System.out.printlnf", "__printlnf");
+        precompiledCode = precompiledCode.replace("System.out.printlnd", "__printlnd");
 
         return PrecompileOutputData.builder()
                 .outputSrc(precompiledCode)

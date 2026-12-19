@@ -8,26 +8,29 @@ public sealed interface Expr permits
         Expr.IntLiteral, Expr.FloatLiteral,
         Expr.Variable, Expr.Unary, Expr.Binary, Expr.CallExpr, Expr.Assignment {
 
-    record IntLiteral(long value) implements Expr {}
-    record FloatLiteral(double value) implements Expr {}
+    int line();
 
-    record Variable(String name) implements Expr {}
+    record IntLiteral(long value, int line) implements Expr {}
+    record FloatLiteral(double value, int line) implements Expr {}
 
-    record CallExpr(String name, List<Expr> inputParams) implements Expr {
+    record Variable(String name, int line) implements Expr {}
+
+    record CallExpr(String name, List<Expr> inputParams, int line) implements Expr {
         public CallExpr {
             inputParams = List.copyOf(inputParams);
         }
     }
 
-    record Unary(UnaryOperator operator, Expr expr, boolean postfix) implements Expr {}
+    record Unary(UnaryOperator operator, Expr expr, boolean postfix, int line) implements Expr {}
 
     record Binary(
             Expr expr1,
             BinaryOperator operator,
-            Expr expr2
+            Expr expr2,
+            int line
     ) implements Expr {}
 
-    record Assignment(Expr.Variable target, AssignmentOperator operator, Expr val) implements Expr {}
+    record Assignment(Expr.Variable target, AssignmentOperator operator, Expr val, int line) implements Expr {}
 
     enum BinaryOperator {
         ADD("+"),

@@ -33,6 +33,7 @@ public class Parser {
         Decl.ClassType classType = null;
         String className;
         List<Decl.FunctionDecl> functionDecls;
+        int line = peek().getLine();
         if (check(TokenType.KEYWORD)) {
             if (ParserStatics.classDeclKeywords().contains(peek().getLexeme())) {
                 classType = Decl.ClassType.getClassTypeForLexeme(advance().getLexeme());
@@ -49,7 +50,7 @@ public class Parser {
         className = consume(TokenType.IDENTIFIER, basicExpectComplexError("<class name>")).getLexeme();
         functionDecls = parseClassBlock();
 
-        return new Decl.ClassDecl(classType, className, functionDecls);
+        return new Decl.ClassDecl(classType, className, functionDecls, line);
     }
 
     public List<Decl.FunctionDecl> parseClassBlock() {
@@ -81,6 +82,8 @@ public class Parser {
         String functionName;
         List<Decl.FunctionParam> paramList = new ArrayList<>();
         List<Stmt> stmtList;
+
+        int line = peek().getLine();
 
         //Expect 'fn'
         if (!check(TokenType.KEYWORD)) throw new ParserException(basicExpectCharsError("fn"));
@@ -124,12 +127,12 @@ public class Parser {
                 break;
             }
         }
-        if (!returnStmt) stmtList.add(new Stmt.ReturnStmt(null));
+        if (!returnStmt) stmtList.add(new Stmt.ReturnStmt(null, peek().getLine()));
 
         //Expect body end
         consumeCharSeq(TokenType.RIGHT_CP, "}");
 
-        return new Decl.FunctionDecl(scope, functionType, functionName, paramList, stmtList);
+        return new Decl.FunctionDecl(scope, functionType, functionName, paramList, stmtList, line);
     }
 
     public List<Decl.FunctionParam> parseParamList() {
@@ -172,24 +175,26 @@ public class Parser {
             switch (peek().getTokenType()) {
                 case KEYWORD -> {
                     if (ParserStatics.varTypes().contains(peek().getLexeme())) {
-                        stmts.add(new Stmt.VarDeclStmt(parseVarDecl()));
+                        int line = peek().getLine();
+                        stmts.add(new Stmt.VarDeclStmt(parseVarDecl(), line));
                         consumeSemiColon();
                     }
 
                     if (checkLexeme("return")) {
-                        advance();
+                        int line = advance().getLine();
                         if (check(TokenType.SEMI_COLON)) {
-                            advance();
-                            stmts.add(new Stmt.ReturnStmt(null));
+                            consumeSemiColon();
+                            stmts.add(new Stmt.ReturnStmt(null, line));
                         } else {
                             Expr returnExpr = parseExpr();
                             consumeSemiColon();
-                            stmts.add(new Stmt.ReturnStmt(returnExpr));
+                            stmts.add(new Stmt.ReturnStmt(returnExpr, line));
                         }
                     }
                 }
                 case OPERATOR_INC, OPERATOR_DEC, IDENTIFIER, NUM_LITERAL -> {
-                    stmts.add(new Stmt.ExprStmt(parseExpr()));
+                    int line = peek().getLine();
+                    stmts.add(new Stmt.ExprStmt(parseExpr(), line));
                     consumeSemiColon();
                 }
                 default ->
@@ -208,13 +213,15 @@ public class Parser {
         String varName;
         Expr initExpr;
 
+        int line = peek().getLine();
+
         varType = Decl.Type.getTypeForLexeme(consume(TokenType.KEYWORD, basicExpectComplexError("var type")).getLexeme());
         varName = consume(TokenType.IDENTIFIER, basicExpectComplexError("<var name>")).getLexeme();
 
         consumeCharSeq(TokenType.ASSIGN_EQ, "=");
         initExpr = parseExpr();
 
-        return new Decl.VariableDecl(varType, varName, initExpr);
+        return new Decl.VariableDecl(varType, varName, initExpr, line);
     }
 
     public Expr parseExpr() {
@@ -226,12 +233,13 @@ public class Parser {
 
         if (ParserStatics.assignmentOperators().contains(peek2x().getTokenType())) {
             Expr.Variable var = new Expr.Variable(consume(
-                    TokenType.IDENTIFIER, basicExpectComplexError("<var name>")).getLexeme()
+                    TokenType.IDENTIFIER, basicExpectComplexError("<var name>")).getLexeme(),
+                    previous().getLine()
             );
             Expr.AssignmentOperator operator = Expr.AssignmentOperator.getOperatorForLexeme(advance().getLexeme());
             Expr right = parseAddSub();
 
-            expr = new Expr.Assignment(var, operator, right);
+            expr = new Expr.Assignment(var, operator, right, var.line());
         } else {
             expr = parseAddSub();
         }
@@ -253,7 +261,7 @@ public class Parser {
 
             Expr right = parseMulDiv();
 
-            expr = new Expr.Binary(expr, operator, right);
+            expr = new Expr.Binary(expr, operator, right, expr.line());
         }
 
         return expr;
@@ -274,7 +282,7 @@ public class Parser {
 
             Expr right = parsePowRt();
 
-            expr = new Expr.Binary(expr, operator, right);
+            expr = new Expr.Binary(expr, operator, right, expr.line());
         }
 
         return expr;
@@ -291,7 +299,7 @@ public class Parser {
 
             Expr right = parsePreFixUnary();
 
-            expr = new Expr.Binary(expr, operator, right);
+            expr = new Expr.Binary(expr, operator, right, expr.line());
         }
 
         return expr;
@@ -305,9 +313,9 @@ public class Parser {
 
             Expr.Variable var = new Expr.Variable(consume(
                     TokenType.IDENTIFIER, basicExpectComplexError("<var name>")
-            ).getLexeme());
+            ).getLexeme(), previous().getLine());
 
-            expr = new Expr.Unary(operator, var, false);
+            expr = new Expr.Unary(operator, var, false, var.line());
         } else {
             expr = parsePostFixUnary();
         }
@@ -321,10 +329,10 @@ public class Parser {
         if (ParserStatics.unaryOperators().contains(peek2x().getTokenType())) {
             Expr.Variable var = new Expr.Variable(consume(
                     TokenType.IDENTIFIER, basicExpectComplexError("<var name>")
-            ).getLexeme());
+            ).getLexeme(), previous().getLine());
             Expr.UnaryOperator operator = Expr.UnaryOperator.getOperatorForLexeme(advance().getLexeme());
 
-            expr = new Expr.Unary(operator, var, true);
+            expr = new Expr.Unary(operator, var, true, var.line());
         } else {
             expr = parseExprVal();
         }
@@ -336,14 +344,15 @@ public class Parser {
         if (isExprIntLiteral(peek())) {
             return new Expr.IntLiteral(Long.parseLong(
                     consume(TokenType.NUM_LITERAL, basicExpectComplexError("integer literal")).getLiteral()
-            ));
+            ), previous().getLine());
         } else if (isExprFloatLiteral(peek())) {
             return new Expr.FloatLiteral(Double.parseDouble(
                     consume(TokenType.NUM_LITERAL, basicExpectComplexError("floating point literal")).getLiteral()
-            ));
+            ), previous().getLine());
         } else if (isExprVar(peek(), peek2x())) {
             return new Expr.Variable(
-                    consume(TokenType.IDENTIFIER, basicExpectComplexError("<var name>")).getLexeme()
+                    consume(TokenType.IDENTIFIER, basicExpectComplexError("<var name>")).getLexeme(),
+                    previous().getLine()
             );
         } else if (isExprMetCall(peek(), peek2x())) {
             return parseMetCall();
@@ -352,6 +361,7 @@ public class Parser {
 
     public Expr.CallExpr parseMetCall() {
         String methodName = consume(TokenType.IDENTIFIER, basicExpectComplexError("<method name>")).getLexeme();
+        int line = previous().getLine();
 
         consumeCharSeq(TokenType.LEFT_P, "(");
         List<Expr> params = new ArrayList<>();
@@ -369,7 +379,7 @@ public class Parser {
 
         consumeCharSeq(TokenType.RIGHT_P, ")");
 
-        return new Expr.CallExpr(methodName, params);
+        return new Expr.CallExpr(methodName, params, line);
     }
 
     public boolean isExprIntLiteral(@NonNull Token token) {

@@ -7,21 +7,23 @@ import java.util.Map;
 public sealed interface Decl permits
         Decl.ClassDecl ,Decl.FunctionDecl, Decl.VariableDecl {
 
-    record ClassDecl(ClassType classType, String name, List<Decl.FunctionDecl> decls) implements Decl {
+    int line();
+
+    record ClassDecl(ClassType classType, String name, List<Decl.FunctionDecl> decls, int line) implements Decl {
         public ClassDecl {
             decls = List.copyOf(decls);
         }
     }
 
     record FunctionParam(Type type, String name) {}
-    record FunctionDecl(Scope scope, Type type, String name, List<FunctionParam> params, List<Stmt> stmts) implements Decl {
+    record FunctionDecl(Scope scope, Type type, String name, List<FunctionParam> params, List<Stmt> stmts, int line) implements Decl {
         public FunctionDecl {
             params = List.copyOf(params);
             stmts = List.copyOf(stmts);
         }
     }
 
-    record VariableDecl(Type type, String name, Expr init) implements Decl {}
+    record VariableDecl(Type type, String name, Expr init, int line) implements Decl {}
 
     enum Type {
         VOID("void"),

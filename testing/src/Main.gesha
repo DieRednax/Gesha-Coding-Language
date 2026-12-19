@@ -19,16 +19,16 @@ module Main {
          int y = a^2 / 3 + 4 * 3\8 - add(14, 3);
          int z = ++t2 * 64;
 
-         System.out.println(c);
+         System.out.printlni(c);
 
          //arithmic ops
-         System.out.println(8 + 2);
-         System.out.println(8 - 2);
-         System.out.println(8 * 2);
-         System.out.println(8 / 2);
-         System.out.println(8 % 3); //mod
-         System.out.println(8 ^ 2); //pow
-         System.out.println(2\ 8); //sqrt
+         System.out.printlni(8 + 2);
+         System.out.printlni(8 - 2);
+         System.out.printlni(8 * 2);
+         System.out.printlni(8 / 2);
+         System.out.printlni(8 % 3); //mod
+         System.out.printlni(8 ^ 2); //pow
+         System.out.printlni(2\ 8); //sqrt
 
          //var types
          int intA = 15;
@@ -51,12 +51,12 @@ module Main {
                  //function calls
          int printAddRes = printAdd(15, 10);
 
-         System.out.println(addFloat(14.3, 0.7));
+         System.out.printlnf(addFloat(14.3, 0.7));
     }
 
     private fn<int> printAdd(int a, int b) {
          int result = a + b;
-         System.out.println(result);
+         System.out.printlni(result);
          return result;
     }
 
