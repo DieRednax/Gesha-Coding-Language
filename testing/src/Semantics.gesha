@@ -1,7 +1,9 @@
 module Semantics {
-    public fn<void> main(int f, long g, int h) {
-        int a = 1;
-        long c = 2;
-        int b = 4;
+    public fn<void> main() {
+        1 + 5 / add(1, 3, 5);
+    }
+
+    public fn<int> add(int a, int b) {
+        return 1;
     }
 }
