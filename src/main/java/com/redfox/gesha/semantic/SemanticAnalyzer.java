@@ -127,7 +127,8 @@ public class SemanticAnalyzer {
                     }
 
                 } else {
-//                    ExprSignature returnExpr = analyzeAssExpr(expr, nonCurrentFunctionSignatures, vars, currentSignature.returnType());
+                    /*ExprSignature returnExpr = */
+                    analyzeAssExpr(expr, nonCurrentFunctionSignatures, vars, currentSignature.returnType());
 //                    if (currentSignature.returnType() != returnExpr.computeType()) {
 //                        throw new SemanticException(
 //                                String.format("Return statement type (%s) does not match function (%s) return type (%s).",
@@ -214,15 +215,15 @@ public class SemanticAnalyzer {
                         name, varSignature.type()
                 ));
                 needLarge = varSignature.type() == Decl.Type.DOUBLE || varSignature.type() == Decl.Type.LONG;
-            } else if (exprVal instanceof Expr.CallExpr callExpr) {
+            } else if (exprVal instanceof Expr.CallExpr(String name, List<Expr> inputParams)) {
                 FunctionSignature functionSignature = null;
                 for (FunctionSignature funcSig : functionSignatures) {
-                    if (funcSig.name().equals(callExpr.name())) {
+                    if (funcSig.name().equals(name)) {
                         functionSignature = funcSig;
                     }
                 }
                 if (functionSignature == null) throw new SemanticException(String.format(
-                        "No such function '%s'", callExpr.name()
+                        "No such function '%s'", name
                 ));
 
                 String overTypeForType = switch (functionSignature.returnType()) {
@@ -235,20 +236,20 @@ public class SemanticAnalyzer {
                     overType = overTypeForType;
                 } else throw new SemanticException(String.format(
                         "Function return type ('%s' : %s) does not match rest of expression.",
-                        callExpr.name(), functionSignature.returnType()
+                        name, functionSignature.returnType()
                 ));
                 needLarge = functionSignature.returnType() == Decl.Type.DOUBLE
                         || functionSignature.returnType() == Decl.Type.LONG;
 
-                if (functionSignature.inputParamTypes().size() != callExpr.inputParams().size()) throw new SemanticException(
+                if (functionSignature.inputParamTypes().size() != inputParams.size()) throw new SemanticException(
                         String.format("Function call '%s' has %d parameters, while Function signature has %d parameters",
-                                callExpr.name(),
-                                callExpr.inputParams().size(), functionSignature.inputParamTypes().size()
+                                name,
+                                inputParams.size(), functionSignature.inputParamTypes().size()
                                 )
                 );
 
                 int i = 0;
-                for (Expr param : callExpr.inputParams()) {
+                for (Expr param : inputParams) {
                     analyzeAssExpr(param, functionSignatures, varSignatures, functionSignature.inputParamTypes().get(i));
                     i++;
                 }
@@ -269,9 +270,70 @@ public class SemanticAnalyzer {
         List<Expr> exprValues = getExpressionValues(expr);
 
         for (Expr exprVal : exprValues) {
-            if (exprVal instanceof Expr.IntLiteral intLiteral) {
+            if (exprVal instanceof Expr.IntLiteral(long value)) {
+                if (expectedComputeType != Decl.Type.INT && expectedComputeType != Decl.Type.LONG) throw new SemanticException(
+                        String.format(
+                                "Expression value type ('%s' : %s) does not match required type (%s)",
+                                value, "int/long", expectedComputeType
+                        )
+                );
 
-            }
+                if (expectedComputeType == Decl.Type.INT) {
+                    if (!SemanticStatics.isInt(value)) throw new SemanticException(String.format(
+                            "Expression value type ('%s' : %s) does not match required type (%s)",
+                            value, "long", expectedComputeType
+                    ));
+                }
+            } else if (exprVal instanceof Expr.FloatLiteral(double value)) {
+                if (expectedComputeType != Decl.Type.FLOAT && expectedComputeType != Decl.Type.DOUBLE) throw new SemanticException(
+                        String.format(
+                                "Expression value type ('%s' : %s) does not match required type (%s)",
+                                value, "float/double", expectedComputeType
+                        )
+                );
+
+                if (expectedComputeType == Decl.Type.FLOAT) {
+                    if (!SemanticStatics.isFloat(value)) throw new SemanticException(String.format(
+                            "Expression value type ('%s' : %s) does not match required type (%s)",
+                            value, "double", expectedComputeType
+                    ));
+                }
+            } else if (exprVal instanceof Expr.Variable(String name)) {
+                VarSignature varSignature = null;
+                for (VarSignature variableSig : varSignatures) {
+                    if (variableSig.name().equals(name)) {
+                        varSignature = variableSig;
+                    }
+                }
+                if (varSignature == null) throw new SemanticException(String.format(
+                        "No such variable '%s'", name
+                ));
+
+                if (varSignature.type() != expectedComputeType) throw new SemanticException(String.format(
+                        "Variable type ('%s' : %s) does not match required type (%s)",
+                        name, varSignature.type(), expectedComputeType
+                ));
+            } else if (exprVal instanceof Expr.CallExpr(String name, List<Expr> inputParams)) {
+                FunctionSignature functionSignature = null;
+                for (FunctionSignature funcSig : functionSignatures) {
+                    if (funcSig.name().equals(name)) {
+                        functionSignature = funcSig;
+                    }
+                }
+                if (functionSignature == null) throw new SemanticException(String.format(
+                        "No such function '%s'", name
+                ));
+
+                if (functionSignature.returnType() != expectedComputeType) throw new SemanticException(String.format(
+                        "Function return type ('%s' : %s) does not match required type (%s)",
+                        name, functionSignature.returnType(), expectedComputeType
+                ));
+
+                int i = 0;
+                for (Expr param : inputParams) {
+                    analyzeAssExpr(param, functionSignatures, varSignatures, functionSignature.inputParamTypes().get(i));
+                }
+            } else throw new SemanticException(String.format("Unknown expression value '%s'", exprVal));
         }
 
         return new ExprSignature(expectedComputeType, expr);
