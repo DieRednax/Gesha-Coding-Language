@@ -9,6 +9,7 @@ import com.redfox.gesha.semantic.domain.FunctionSignature;
 import com.redfox.gesha.semantic.domain.ProgramSemantics;
 import com.redfox.gesha.semantic.domain.VarSignature;
 import com.redfox.gesha.semantic.statics.SemanticStatics;
+import lombok.NonNull;
 
 import java.lang.reflect.Parameter;
 import java.util.ArrayList;
@@ -45,7 +46,7 @@ public class SemanticAnalyzer {
         return new ProgramSemantics(program, functionSignatures, varSignatures);
     }
 
-    public List<FunctionSignature> analyzeFunctionSignatures(List<Decl.FunctionDecl> functionDecls) {
+    public List<FunctionSignature> analyzeFunctionSignatures(@NonNull List<Decl.FunctionDecl> functionDecls) {
         List<FunctionSignature> functionSignatures = new ArrayList<>();
 
         for (Decl.FunctionDecl functionDecl : functionDecls) {
@@ -63,7 +64,7 @@ public class SemanticAnalyzer {
     }
 
     public List<Decl.FunctionDecl> analyzeFunctions(
-            List<Decl.FunctionDecl> functionDecls, List<FunctionSignature> functionSignatures) {
+            @NonNull List<Decl.FunctionDecl> functionDecls, List<FunctionSignature> functionSignatures) {
 
         int i = 0;
         for (Decl.FunctionDecl functionDecl : functionDecls) {
@@ -81,7 +82,7 @@ public class SemanticAnalyzer {
     }
 
     public List<Stmt> analyzeFunction(
-            List<Stmt> stmts, List<FunctionSignature> functionSignatures,
+            List<Stmt> stmts, @NonNull List<FunctionSignature> functionSignatures,
             FunctionSignature currentSignature, List<VarSignature> paramInputs) {
 
         List<FunctionSignature> nonCurrentFunctionSignatures = functionSignatures.stream().filter(functionSignature ->
@@ -90,12 +91,6 @@ public class SemanticAnalyzer {
         List<VarSignature> vars = new ArrayList<>(List.copyOf(paramInputs));
 
         Map<Integer, VarSignature> varSignatureMap = new HashMap<>();
-//        int i = -paramInputs.size();
-//        for (VarSignature paramInput : paramInputs) {
-//            if (paramInput.type() == Decl.Type.DOUBLE || paramInput.type() == Decl.Type.LONG) {
-//                i--;
-//            }
-//        }
         int i = 0;
         for (VarSignature paramInput : paramInputs) {
             if (paramInput.type() == Decl.Type.DOUBLE || paramInput.type() == Decl.Type.LONG) {
@@ -127,14 +122,7 @@ public class SemanticAnalyzer {
                     }
 
                 } else {
-                    /*ExprSignature returnExpr = */
                     analyzeAssExpr(expr, nonCurrentFunctionSignatures, vars, currentSignature.returnType());
-//                    if (currentSignature.returnType() != returnExpr.computeType()) {
-//                        throw new SemanticException(
-//                                String.format("Return statement type (%s) does not match function (%s) return type (%s).",
-//                                        returnExpr.computeType().toString(), currentSignature.name(), currentSignature.returnType().toString())
-//                        );
-//                    }
                 }
             } else if (stmt instanceof Stmt.ExprStmt(Expr expr)) { //expr stmts
                 if (expr instanceof Expr.Assignment assignment) {
@@ -193,15 +181,8 @@ public class SemanticAnalyzer {
                     needLarge = !SemanticStatics.isFloat(value);
                 }
             } else if (exprVal instanceof Expr.Variable(String name)) {
-                VarSignature varSignature = null;
-                for (VarSignature variableSig : varSignatures) {
-                    if (variableSig.name().equals(name)) {
-                        varSignature = variableSig;
-                    }
-                }
-                if (varSignature == null) throw new SemanticException(String.format(
-                        "No such variable '%s'", name
-                ));
+                VarSignature varSignature = findVarSigForVariableExprVal(name, varSignatures);
+
                 String overTypeForType = switch (varSignature.type()) {
                     case INT, LONG -> intType;
                     case FLOAT, DOUBLE -> floatType;
@@ -216,15 +197,7 @@ public class SemanticAnalyzer {
                 ));
                 needLarge = varSignature.type() == Decl.Type.DOUBLE || varSignature.type() == Decl.Type.LONG;
             } else if (exprVal instanceof Expr.CallExpr(String name, List<Expr> inputParams)) {
-                FunctionSignature functionSignature = null;
-                for (FunctionSignature funcSig : functionSignatures) {
-                    if (funcSig.name().equals(name)) {
-                        functionSignature = funcSig;
-                    }
-                }
-                if (functionSignature == null) throw new SemanticException(String.format(
-                        "No such function '%s'", name
-                ));
+                FunctionSignature functionSignature = findFuncSigForCallExpr(name, functionSignatures);
 
                 String overTypeForType = switch (functionSignature.returnType()) {
                     case INT, LONG -> intType;
@@ -299,30 +272,14 @@ public class SemanticAnalyzer {
                     ));
                 }
             } else if (exprVal instanceof Expr.Variable(String name)) {
-                VarSignature varSignature = null;
-                for (VarSignature variableSig : varSignatures) {
-                    if (variableSig.name().equals(name)) {
-                        varSignature = variableSig;
-                    }
-                }
-                if (varSignature == null) throw new SemanticException(String.format(
-                        "No such variable '%s'", name
-                ));
+                VarSignature varSignature = findVarSigForVariableExprVal(name, varSignatures);
 
                 if (varSignature.type() != expectedComputeType) throw new SemanticException(String.format(
                         "Variable type ('%s' : %s) does not match required type (%s)",
                         name, varSignature.type(), expectedComputeType
                 ));
             } else if (exprVal instanceof Expr.CallExpr(String name, List<Expr> inputParams)) {
-                FunctionSignature functionSignature = null;
-                for (FunctionSignature funcSig : functionSignatures) {
-                    if (funcSig.name().equals(name)) {
-                        functionSignature = funcSig;
-                    }
-                }
-                if (functionSignature == null) throw new SemanticException(String.format(
-                        "No such function '%s'", name
-                ));
+                FunctionSignature functionSignature = findFuncSigForCallExpr(name, functionSignatures);
 
                 if (functionSignature.returnType() != expectedComputeType) throw new SemanticException(String.format(
                         "Function return type ('%s' : %s) does not match required type (%s)",
@@ -340,7 +297,7 @@ public class SemanticAnalyzer {
     }
 
 
-    private List<Expr> getExpressionValues(Expr expr) {
+    private @NonNull List<Expr> getExpressionValues(Expr expr) {
         List<Expr> values = new ArrayList<>();
         collectExpressionValues(expr, values);
         return values;
@@ -381,6 +338,34 @@ public class SemanticAnalyzer {
             collectExpressionValues(assignment.target(), values);
             collectExpressionValues(assignment.val(), values);
         }
+    }
+
+    private @NonNull VarSignature findVarSigForVariableExprVal(String varName, @NonNull List<VarSignature> varSignatures) {
+        VarSignature varSignature = null;
+        for (VarSignature variableSig : varSignatures) {
+            if (variableSig.name().equals(varName)) {
+                varSignature = variableSig;
+            }
+        }
+        if (varSignature == null) throw new SemanticException(String.format(
+                "No such variable '%s'", varName
+        ));
+
+        return varSignature;
+    }
+
+    private @NonNull FunctionSignature findFuncSigForCallExpr(String funcName, @NonNull List<FunctionSignature> functionSignatures) {
+        FunctionSignature functionSignature = null;
+        for (FunctionSignature funcSig : functionSignatures) {
+            if (funcSig.name().equals(funcName)) {
+                functionSignature = funcSig;
+            }
+        }
+        if (functionSignature == null) throw new SemanticException(String.format(
+                "No such function '%s'", funcName
+        ));
+
+        return functionSignature;
     }
 
 }
