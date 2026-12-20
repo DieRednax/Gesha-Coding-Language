@@ -1,0 +1,11 @@
+module Bytecode {
+    private fn<int> test() {
+        int apple = 2454;
+        float bread = 24.654;
+
+        return testi(apple, bread);
+    }
+    private fn<int> testi(int a, float b) {
+        return a;
+    }
+}

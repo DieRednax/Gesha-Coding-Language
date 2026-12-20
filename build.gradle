@@ -11,6 +11,8 @@ repositories {
 }
 
 dependencies {
+    implementation 'org.ow2.asm:asm:9.11.1'
+
     compileOnly 'org.projectlombok:lombok:1.18.36'
     annotationProcessor 'org.projectlombok:lombok:1.18.36'
 

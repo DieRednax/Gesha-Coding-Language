@@ -1,5 +1,6 @@
 package com.redfox.gesha;
 
+import com.redfox.gesha.asm.BytecodeGenerator;
 import com.redfox.gesha.ast.*;
 import com.redfox.gesha.parser.Parser;
 import com.redfox.gesha.precompiler.PrecompileOutputData;
@@ -87,43 +88,17 @@ public class GeshaCompiler {
         programSemanticsString.append("\n\n=====================\nVarSignatures\n");
         for (String functionName : analyzedAstSemantics.varSignatures().keySet()) {
             programSemanticsString.append(functionName).append(":\n");
-            Map<Integer, VarSignature> sortedVarMap = new TreeMap<>(analyzedAstSemantics.varSignatures().get(functionName));
-            for (Integer byteKey : sortedVarMap.keySet()) {
-                programSemanticsString.append("\t").append(byteKey).append(": ")
-                        .append(sortedVarMap.get(byteKey)).append("\n");
+            int j = 0;
+            for (VarSignature varSignature : analyzedAstSemantics.varSignatures().get(functionName)) {
+                programSemanticsString.append("\t").append(j).append(": ")
+                        .append(varSignature).append("\n");
+                j++;
             }
         }
-        // AST tree test
-/*
-        Program testProgram = new Program(new Decl.ClassDecl(Decl.ClassType.MODULE, "Main", List.of(
-                new Decl.FunctionDecl(Decl.Scope.PUBLIC, Decl.Type.VOID, "main", List.of(), List.of(
-                        new Stmt.VarDeclStmt(
-                                new Decl.VariableDecl(Decl.Type.INT, "result", new Expr.CallExpr(
-                                        "add", List.of(
-                                                new Expr.IntLiteral(2), new Expr.IntLiteral(3)
-                                )
-                                ))
-                        ),
-                        new Stmt.ExprStmt(new Expr.CallExpr("System.out.println", List.of(
-                                new Expr.Variable("result")
-                        ))),
-                        new Stmt.ExprStmt(new Expr.Assignment(
-                                new Expr.Variable("result"),
-                                Expr.AssignmentOperator.ADD_ASS, new Expr.IntLiteral(3)
-                        ))
-                )),
-                new Decl.FunctionDecl(Decl.Scope.PRIVATE, Decl.Type.INT, "add", List.of(
-                        new Decl.FunctionParam(Decl.Type.INT, "p1"),
-                        new Decl.FunctionParam(Decl.Type.INT, "p2")
-                ), List.of(
-                        new Stmt.ReturnStmt(new Expr.Binary(
-                                new Expr.Variable("p1"),
-                                Expr.BinaryOperator.ADD,
-                                new Expr.Variable("p2")
-                        ))
-                ))
-        )));
-*/
+
+        BytecodeGenerator bytecodeGenerator = new BytecodeGenerator(analyzedAstSemantics);
+        System.out.println("Generating bytecode...");
+        byte[] bytecode = bytecodeGenerator.generate();
 
         try {
             Path outPathTokens = Path.of(args[1] + "/tokens.rft");
@@ -131,13 +106,30 @@ public class GeshaCompiler {
             Path outASTTree = Path.of(args[1] + "/ast.rftree");
             Path outAnalyzedAstSemantics = Path.of(args[1] + "/analyzed.rfs");
             Path outAnalyzedASTTree = Path.of(args[1] + "/analyzed.rftree");
+            Path outClassByteC = Path.of(args[1] + "/" + ast.classDecl().name() + ".rsbytec");
 
-            createOrWriteFile(outPathPrecompiledSrc, precompiledSrc.getOutputSrc());
-            createOrWriteFile(outPathTokens, tokensSB.toString());
-            createOrWriteFile(outASTTree, AstPrinter.print(ast));
-            createOrWriteFile(outAnalyzedAstSemantics, programSemanticsString.toString());
-            createOrWriteFile(outAnalyzedASTTree, AstPrinter.print(analyzedAst));
-        } catch (IOException e) {
+            Path outClass = Path.of(args[1] + "/" + ast.classDecl().name() + ".class");
+
+            createOrWriteFileString(outPathPrecompiledSrc, precompiledSrc.getOutputSrc());
+            createOrWriteFileString(outPathTokens, tokensSB.toString());
+            createOrWriteFileString(outASTTree, AstPrinter.print(ast));
+            createOrWriteFileString(outAnalyzedAstSemantics, programSemanticsString.toString());
+            createOrWriteFileString(outAnalyzedASTTree, AstPrinter.print(analyzedAst));
+
+            createOrWriteFile(outClass, bytecode);
+
+
+            Process process = new ProcessBuilder(
+                    "javap", "-v", "-p", outClass.toString()
+            )
+                    .redirectOutput(outClassByteC.toFile())
+                    .redirectError(ProcessBuilder.Redirect.INHERIT)
+                    .start();
+            int exitCode = process.waitFor();
+            if (exitCode != 0) {
+                throw new IOException("javap failed with exit code " + exitCode);
+            }
+        } catch (IOException | InterruptedException e) {
             e.printStackTrace();
         }
     }
@@ -145,11 +137,18 @@ public class GeshaCompiler {
     private static String readInputFile(Path filePath) throws IOException {
         return Files.readString(filePath);
     }
-    private static void createOrWriteFile(Path filePath, String content) throws IOException {
+    private static void createOrWriteFileString(Path filePath, String content) throws IOException {
         Path parentDir = filePath.getParent();
         if (parentDir != null) Files.createDirectories(parentDir);
         if (Files.notExists(filePath)) Files.createFile(filePath);
 
         Files.writeString(filePath, content);
+    }
+    private static void createOrWriteFile(Path filePath, byte[] bytes) throws IOException {
+        Path parentDir = filePath.getParent();
+        if (parentDir != null) Files.createDirectories(parentDir);
+        if (Files.notExists(filePath)) Files.createFile(filePath);
+
+        Files.write(filePath, bytes);
     }
 }

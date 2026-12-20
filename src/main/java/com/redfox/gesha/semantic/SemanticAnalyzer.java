@@ -17,7 +17,7 @@ import java.util.List;
 import java.util.Map;
 
 public class SemanticAnalyzer {
-    private final Map<String, Map<Integer, VarSignature>> varSignatures = new HashMap<>();
+    private final Map<String, List<VarSignature>> varSignatures = new HashMap<>();
 
     private final Program program;
 
@@ -35,7 +35,6 @@ public class SemanticAnalyzer {
         if (classDecl == null) throw new SemanticException("No class declaration found.");
 
         functionSignatures = analyzeFunctionSignatures(classDecl.decls());
-        System.out.println("function signatures: \n" + functionSignatures + "\n------------------\n");
         analyzeFunctions(classDecl.decls(), functionSignatures);
 
 //        newClassDecl = new Decl.ClassDecl(classDecl.classType(), classDecl.name(), analyzeFunctions(classDecl.decls()));
@@ -101,12 +100,12 @@ public class SemanticAnalyzer {
         ).toList();
         List<VarSignature> vars = new ArrayList<>(List.copyOf(paramInputs));
 
-        Map<Integer, VarSignature> varSignatureMap = new HashMap<>();
+        List<VarSignature> varSignatureList = new ArrayList<>();
         int i = 0;
         for (VarSignature paramInput : paramInputs) {
             if (paramInput.type() == Decl.Type.DOUBLE || paramInput.type() == Decl.Type.LONG) {
-                varSignatureMap.put(i++, paramInput);
-            } else varSignatureMap.put(i, paramInput);
+                varSignatureList.add(i++, paramInput);
+            } else varSignatureList.add(i, paramInput);
 
             i++;
         }
@@ -119,8 +118,8 @@ public class SemanticAnalyzer {
                 vars.add(varSignature);
 
                 if (varSignature.type() == Decl.Type.LONG || varSignature.type() == Decl.Type.DOUBLE) {
-                    varSignatureMap.put(i++, varSignature);
-                } else varSignatureMap.put(i, varSignature);
+                    varSignatureList.add(i++, varSignature);
+                } else varSignatureList.add(i, varSignature);
 
                 analyzeAssExpr(variableDecl.init(), nonCurrentFunctionSignatures, vars, varSignature.type());
                 i++;
@@ -158,7 +157,7 @@ public class SemanticAnalyzer {
             }
         }
 
-        varSignatures.put(currentSignature.name(), varSignatureMap);
+        varSignatures.put(currentSignature.name(), varSignatureList);
 
         return null;
     }
@@ -306,6 +305,7 @@ public class SemanticAnalyzer {
                 int i = 0;
                 for (Expr param : inputParams) {
                     analyzeAssExpr(param, functionSignatures, varSignatures, functionSignature.inputParamTypes().get(i));
+                    i++;
                 }
             } else throw new SemanticException(String.format("Unknown expression value '%s' at line %d", exprVal, expr.line()));
         }
