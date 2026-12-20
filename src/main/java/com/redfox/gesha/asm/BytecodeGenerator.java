@@ -5,10 +5,10 @@ import com.redfox.gesha.ast.Decl;
 import com.redfox.gesha.ast.Expr;
 import com.redfox.gesha.ast.Program;
 import com.redfox.gesha.ast.Stmt;
-import com.redfox.gesha.parser.statics.ParserStatics;
 import com.redfox.gesha.semantic.domain.FunctionSignature;
 import com.redfox.gesha.semantic.domain.ProgramSemantics;
 import com.redfox.gesha.semantic.domain.VarSignature;
+import lombok.NonNull;
 import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
@@ -25,7 +25,7 @@ public class BytecodeGenerator {
     private final Program ast;
     private final ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
 
-    public BytecodeGenerator(ProgramSemantics programSemantics, boolean generateLocalVarTable) {
+    public BytecodeGenerator(@NonNull ProgramSemantics programSemantics, boolean generateLocalVarTable) {
         this.programSemantics = programSemantics;
         this.ast = programSemantics.program();
 
@@ -140,31 +140,75 @@ public class BytecodeGenerator {
             generateBinExpr(binary, mv, varSignatures, requiredType);
         } else if (expr instanceof Expr.Assignment assignment) {
             generateAssExpr(assignment, mv, varSignatures);
+        } else if (expr instanceof Expr.Unary unary) {
+            generateUnaryExpr(unary, mv, varSignatures);
         }
     }
 
-    private void generateAssExpr(Expr.Assignment expr, MethodVisitor mv, List<VarSignature> varSignatures) {
-        VarSignature varSignature = null;
-        int i = 0;
-        int index = 0;
-        for (VarSignature varSig : varSignatures) {
-            if (varSig != null && expr.target().name().equals(varSig.name())) {
-                varSignature = varSig;
-                index = i;
-            }
-            i++;
-        }
+    private void generateAssExpr(Expr.Assignment expr, MethodVisitor mv, @NonNull List<VarSignature> varSignatures) {
+        VarSignature varSignature = getVarSigInVarSigList(varSignatures, expr.target().name());
+        int index = varSignatures.indexOf(varSignature);
 
         int storeOpcode = ASMStatics.getStoreOpcodeForType(varSignature.type());
-        int loadOpcode = ASMStatics.getLoadOpcodeForType(varSignature.type());
-
-        generateExpr(expr.val(), mv, varSignatures, varSignature.type());
 
         switch (expr.operator()) {
-            case ASSIGN ->
+            case ASSIGN -> {
+                generateExpr(expr.val(), mv, varSignatures, varSignature.type());
                 mv.visitVarInsn(storeOpcode, index);
-
+            }
+            case ADD_ASS ->
+                updateVar(mv, varSignature.type(), Expr.BinaryOperator.ADD, index, expr.val(), varSignatures);
+            case SUB_ASS ->
+                updateVar(mv, varSignature.type(), Expr.BinaryOperator.SUB, index, expr.val(), varSignatures);
+            case MUL_ASS ->
+                updateVar(mv, varSignature.type(), Expr.BinaryOperator.MUL, index, expr.val(), varSignatures);
+            case DIV_ASS ->
+                updateVar(mv, varSignature.type(), Expr.BinaryOperator.DIV, index, expr.val(), varSignatures);
         }
+    }
+
+    private void generateUnaryExpr(Expr.Unary unary, MethodVisitor mv, List<VarSignature> varSignatures) {
+        VarSignature varSignature = getVarSigInVarSigList(varSignatures, unary.expr().name());
+        int index = varSignatures.indexOf(varSignature);
+
+        Expr.BinaryOperator binOperator = switch (unary.operator()) {
+            case INCR -> Expr.BinaryOperator.ADD;
+            case DECR -> Expr.BinaryOperator.SUB;
+        };
+
+        int binOpcode = ASMStatics.getOpcodeForBinOperationForType(varSignature.type(), binOperator);
+        int loadOpcode = ASMStatics.getLoadOpcodeForType(varSignature.type());
+        int storeOpcode = ASMStatics.getStoreOpcodeForType(varSignature.type());
+
+        if (binOpcode == IADD) {
+            if (unary.postfix()) mv.visitVarInsn(ILOAD, index);
+            mv.visitIincInsn(index, 1);
+            if (!unary.postfix()) mv.visitVarInsn(ILOAD, index);
+
+            return;
+        }
+
+        int constOpcode = switch (varSignature.type()) {
+            case INT -> ICONST_1;
+            case LONG -> LCONST_1;
+            case FLOAT -> FCONST_1;
+            case DOUBLE -> DCONST_1;
+            default -> throw new IllegalArgumentException();
+        };
+
+        mv.visitVarInsn(loadOpcode, index);
+        if (unary.postfix()) {                //[var]
+            mv.visitInsn(DUP);                //[var, var]
+            mv.visitInsn(constOpcode);        //[var, var, 1]
+            mv.visitInsn(binOpcode);          //[var, var+1]
+                                              //[var]
+        } else {
+                                              //[var]
+            mv.visitInsn(constOpcode);        //[var, 1]
+            mv.visitInsn(binOpcode);          //[var+1]
+            mv.visitInsn(DUP);                //[var+1, var+1]
+        }                                     //[var+1]
+        mv.visitVarInsn(storeOpcode, index);
     }
 
     private void generateBinExpr(Expr.Binary binary, MethodVisitor mv, List<VarSignature> varSignatures,
@@ -403,5 +447,26 @@ public class BytecodeGenerator {
                 || expr instanceof Expr.FloatLiteral
                 || expr instanceof Expr.Variable
                 || expr instanceof Expr.CallExpr;
+    }
+
+    private void updateVar(MethodVisitor mv, Decl.Type type, Expr.BinaryOperator operator, int index,
+                           Expr val, List<VarSignature> varSignatures) {
+        int storeOpcode = ASMStatics.getStoreOpcodeForType(type);
+        int loadOpcode = ASMStatics.getLoadOpcodeForType(type);
+
+        mv.visitVarInsn(loadOpcode, index);
+        generateExpr(val, mv, varSignatures, type);
+        mv.visitInsn(ASMStatics.getOpcodeForBinOperationForType(type, operator));
+        mv.visitVarInsn(storeOpcode, index);
+    }
+
+    private VarSignature getVarSigInVarSigList(List<VarSignature> varSignatures, String varName) {
+        VarSignature varSignature = null;
+        for (VarSignature varSig : varSignatures) {
+            if (varSig != null && varName.equals(varSig.name())) {
+                varSignature = varSig;
+            }
+        }
+        return varSignature;
     }
 }

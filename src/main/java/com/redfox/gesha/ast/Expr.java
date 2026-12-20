@@ -23,7 +23,7 @@ public sealed interface Expr permits
         }
     }
 
-    record Unary(UnaryOperator operator, Expr expr, boolean postfix, int line) implements Expr {}
+    record Unary(UnaryOperator operator, Expr.Variable expr, boolean postfix, int line) implements Expr {}
 
     record Binary(
             Expr expr1,
