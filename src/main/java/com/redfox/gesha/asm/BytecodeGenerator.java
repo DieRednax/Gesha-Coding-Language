@@ -5,6 +5,7 @@ import com.redfox.gesha.ast.Decl;
 import com.redfox.gesha.ast.Expr;
 import com.redfox.gesha.ast.Program;
 import com.redfox.gesha.ast.Stmt;
+import com.redfox.gesha.parser.statics.ParserStatics;
 import com.redfox.gesha.semantic.domain.FunctionSignature;
 import com.redfox.gesha.semantic.domain.ProgramSemantics;
 import com.redfox.gesha.semantic.domain.VarSignature;
@@ -19,12 +20,16 @@ import static org.objectweb.asm.Opcodes.*;
 
 public class BytecodeGenerator {
     private final ProgramSemantics programSemantics;
+    private final boolean generateLocalVarTable;
+
     private final Program ast;
     private final ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
 
-    public BytecodeGenerator(ProgramSemantics programSemantics) {
+    public BytecodeGenerator(ProgramSemantics programSemantics, boolean generateLocalVarTable) {
         this.programSemantics = programSemantics;
         this.ast = programSemantics.program();
+
+        this.generateLocalVarTable = generateLocalVarTable;
     }
 
     public byte[] generate() {
@@ -78,23 +83,24 @@ public class BytecodeGenerator {
         mv.visitCode();
         mv.visitLabel(start);
 
-//        mv.visitInsn(ICONST_5);
-//        mv.visitVarInsn(ISTORE, 0);
-
         for (Stmt stmt : functionDecl.stmts()) {
             generateStmt(stmt, mv, varSignatures, functionDecl);
         }
 
         mv.visitLabel(end);
 
-        for (VarSignature varSignature : varSignatures) {
-            mv.visitLocalVariable(
-                    varSignature.name(),
-                    ASMStatics.convertAstTypeToAsm(varSignature.type()).getDescriptor(),
-                    null,
-                    start, end,
-                    varSignatures.indexOf(new VarSignature(varSignature.name(), varSignature.type()))
-            );
+        if (generateLocalVarTable) {
+            for (VarSignature varSignature : varSignatures) {
+                if (varSignature != null) {
+                    mv.visitLocalVariable(
+                            varSignature.name(),
+                            ASMStatics.convertAstTypeToAsm(varSignature.type()).getDescriptor(),
+                            null,
+                            start, end,
+                            varSignatures.indexOf(new VarSignature(varSignature.name(), varSignature.type()))
+                    );
+                }
+            }
         }
 
         mv.visitMaxs(0, 0);
@@ -108,39 +114,183 @@ public class BytecodeGenerator {
                 mv.visitInsn(RETURN);
             } else {
                 generateExpr(expr, mv, varSignatures, functionDecl.type());
-                switch (functionDecl.type()) {
-                    case INT -> mv.visitInsn(IRETURN);
-                    case LONG -> mv.visitInsn(LRETURN);
-                    case FLOAT -> mv.visitInsn(FRETURN);
-                    case DOUBLE -> mv.visitInsn(DRETURN);
-                }
+                int opcode = ASMStatics.getReturnOpcodeForType(functionDecl.type());
+                mv.visitInsn(opcode);
             }
         } else if (stmt instanceof Stmt.VarDeclStmt(Decl.VariableDecl decl, int line)) {
             generateVarDecl(decl, mv, varSignatures);
         }
-//        else if (stmt instanceof Stmt.ExprStmt(Expr expr, int line)) {
-//            generateExpr(expr, mv, varSignatures, Decl.Type.VOID);
-//        }
+        else if (stmt instanceof Stmt.ExprStmt(Expr expr, int line)) {
+            generateExpr(expr, mv, varSignatures, Decl.Type.VOID);
+        }
     }
 
     private void generateVarDecl(Decl.VariableDecl varDecl, MethodVisitor mv, List<VarSignature> varSignatures) {
         generateExpr(varDecl.init(), mv, varSignatures, varDecl.type());
 
-        int opcode = switch (varDecl.type()) {
-            case INT -> ISTORE;
-            case LONG -> LSTORE;
-            case FLOAT -> FSTORE;
-            case DOUBLE -> DSTORE;
-            default -> ASTORE;
-        };
+        int opcode = ASMStatics.getStoreOpcodeForType(varDecl.type());
 
         mv.visitVarInsn(opcode, varSignatures.indexOf(new VarSignature(varDecl.name(), varDecl.type())));
     }
 
     private void generateExpr(Expr expr, MethodVisitor mv, List<VarSignature> varSignatures, Decl.Type requiredType) {
-        generateExprVal(expr, mv, varSignatures, requiredType);
+        if (isExprVal(expr)) {
+            generateExprVal(expr, mv, varSignatures, requiredType);
+        } else if (expr instanceof Expr.Binary binary) {
+            generateBinExpr(binary, mv, varSignatures, requiredType);
+        } else if (expr instanceof Expr.Assignment assignment) {
+            generateAssExpr(assignment, mv, varSignatures);
+        }
     }
 
+    private void generateAssExpr(Expr.Assignment expr, MethodVisitor mv, List<VarSignature> varSignatures) {
+        VarSignature varSignature = null;
+        int i = 0;
+        int index = 0;
+        for (VarSignature varSig : varSignatures) {
+            if (varSig != null && expr.target().name().equals(varSig.name())) {
+                varSignature = varSig;
+                index = i;
+            }
+            i++;
+        }
+
+        int storeOpcode = ASMStatics.getStoreOpcodeForType(varSignature.type());
+        int loadOpcode = ASMStatics.getLoadOpcodeForType(varSignature.type());
+
+        generateExpr(expr.val(), mv, varSignatures, varSignature.type());
+
+        switch (expr.operator()) {
+            case ASSIGN ->
+                mv.visitVarInsn(storeOpcode, index);
+
+        }
+    }
+
+    private void generateBinExpr(Expr.Binary binary, MethodVisitor mv, List<VarSignature> varSignatures,
+                                 Decl.Type requiredType) {
+
+        if (binary.operator() == Expr.BinaryOperator.RT) {
+            int const1Opcode = DCONST_1;
+
+            boolean sqrt = false;
+            if (binary.expr1() instanceof Expr.IntLiteral(long value, int line)) {
+                sqrt = value == 2 ;
+            }
+            if (binary.expr1() instanceof Expr.FloatLiteral(double value, int line)) {
+                sqrt = value == 2;
+            }
+
+            if (requiredType == Decl.Type.DOUBLE) {
+                generateExpr(binary.expr2(), mv, varSignatures, requiredType);
+                if (sqrt) {
+                    mv.visitMethodInsn(INVOKESTATIC, "java/lang/Math",
+                            "sqrt", "(D)D", false);
+
+                } else {
+                    mv.visitInsn(const1Opcode);
+                    generateExpr(binary.expr1(), mv, varSignatures, requiredType);
+
+                    mv.visitInsn(DDIV);
+
+                    mv.visitMethodInsn(INVOKESTATIC, "java/lang/Math",
+                            "pow", "(DD)D", false);
+                }
+
+            } else {
+                int castOpcode2D;
+                int castOpcodeD2;
+
+                switch (requiredType) {
+                    case INT -> {
+                        castOpcode2D = I2D;
+                        castOpcodeD2 = D2I;
+                    }
+                    case LONG -> {
+                        castOpcode2D = L2D;
+                        castOpcodeD2 = D2L;
+                    }
+                    case FLOAT -> {
+                        castOpcode2D = F2D;
+                        castOpcodeD2 = D2F;
+                    }
+                    default -> throw new IllegalArgumentException();
+                }
+
+                generateExpr(binary.expr2(), mv, varSignatures, requiredType);
+                mv.visitInsn(castOpcode2D);
+
+                if (sqrt) {
+                    mv.visitMethodInsn(INVOKESTATIC, "java/lang/Math",
+                            "sqrt", "(D)D", false);
+                } else {
+                    mv.visitInsn(const1Opcode);
+
+                    generateExpr(binary.expr1(), mv, varSignatures, requiredType);
+                    mv.visitInsn(castOpcode2D);
+
+                    mv.visitInsn(DDIV);
+
+                    mv.visitMethodInsn(INVOKESTATIC, "java/lang/Math",
+                            "pow", "(DD)D", false);
+                }
+
+                mv.visitInsn(castOpcodeD2);
+
+            }
+
+            return;
+        }
+
+        if (binary.operator() == Expr.BinaryOperator.POW) {
+            if (requiredType == Decl.Type.DOUBLE) {
+                generateExpr(binary.expr1(), mv, varSignatures, requiredType);
+                generateExpr(binary.expr2(), mv, varSignatures, requiredType);
+
+                mv.visitMethodInsn(INVOKESTATIC, "java/lang/Math",
+                        "pow", "(DD)D", false);
+            } else {
+                int castOpcode2D;
+                int castOpcodeD2;
+
+                switch (requiredType) {
+                    case INT -> {
+                        castOpcode2D = I2D;
+                        castOpcodeD2 = D2I;
+                    }
+                    case LONG -> {
+                        castOpcode2D = L2D;
+                        castOpcodeD2 = D2L;
+                    }
+                    case FLOAT -> {
+                        castOpcode2D = F2D;
+                        castOpcodeD2 = D2F;
+                    }
+                    default -> throw new IllegalArgumentException();
+                }
+
+                generateExpr(binary.expr1(), mv, varSignatures, requiredType);
+                mv.visitInsn(castOpcode2D);
+
+                generateExpr(binary.expr2(), mv, varSignatures, requiredType);
+                mv.visitInsn(castOpcode2D);
+
+                mv.visitMethodInsn(INVOKESTATIC, "java/lang/Math",
+                        "pow", "(DD)D", false);
+                mv.visitInsn(castOpcodeD2);
+
+            }
+
+            return;
+        }
+
+        generateExpr(binary.expr1(), mv, varSignatures, requiredType);
+        generateExpr(binary.expr2(), mv, varSignatures, requiredType);
+
+        int opcode = ASMStatics.getOpcodeForBinOperationForType(requiredType, binary.operator());
+
+        mv.visitInsn(opcode);
+    }
 
     private void generateExprVal(Expr expr, MethodVisitor mv, List<VarSignature> varSignatures, Decl.Type requiredType) {
         if (expr instanceof Expr.IntLiteral(long value, int line)) {
@@ -191,13 +341,7 @@ public class BytecodeGenerator {
             VarSignature varSignature = new VarSignature(name, requiredType);
             int index = varSignatures.indexOf(varSignature);
 
-            int opcode = switch (varSignature.type()) {
-                case INT -> ILOAD;
-                case FLOAT -> FLOAD;
-                case LONG -> LLOAD;
-                case DOUBLE -> DLOAD;
-                default -> ALOAD;
-            };
+            int opcode = ASMStatics.getLoadOpcodeForType(varSignature.type());
 
             mv.visitVarInsn(opcode, index);
         } else if (expr instanceof Expr.CallExpr(String name, List<Expr> inputParams, int line)) {
@@ -215,8 +359,14 @@ public class BytecodeGenerator {
                     i++;
                 }
 
+                List<Type> parameterTypes = functionSignature.inputParamTypes().stream()
+                        .map(ASMStatics::convertAstTypeToAsm).toList();
+                String descriptor = Type.getMethodDescriptor(
+                        ASMStatics.convertAstTypeToAsm(functionSignature.returnType()), parameterTypes.toArray(new Type[0])
+                );
+
                 mv.visitMethodInsn(
-                        INVOKEVIRTUAL, "java/io/PrintStream", "println", "(I)V", false
+                        INVOKEVIRTUAL, "java/io/PrintStream", "println", descriptor, false
                 );
 
                 return;
@@ -244,5 +394,14 @@ public class BytecodeGenerator {
                     functionSignature.name(), descriptor, false
             );
         }
+    }
+
+
+    //privates
+    private boolean isExprVal(Expr expr) {
+        return expr instanceof Expr.IntLiteral
+                || expr instanceof Expr.FloatLiteral
+                || expr instanceof Expr.Variable
+                || expr instanceof Expr.CallExpr;
     }
 }

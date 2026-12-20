@@ -1,11 +1,93 @@
-module Bytecode {
-    private fn<int> test() {
-        int apple = 2454;
-        float bread = 24.654;
+//module Bytecode {
+//    private fn<void> test() {
+//        int a = 7;
+//        long b = 2456;
+//        int c = 43;
+//        double d = 54f;
+//        float e = 32f;
+//
+////        int apple = 2454;
+////        float bread = 24.654;
+////
+////        apple = 2;
+////
+////        return testi(apple, bread);
+//    }
+////    public fn<int> add(int a, int b) {
+////        return a + b;
+////    }
+////    private fn<int> testi(int a, float b) {
+////        return a;
+////    }
+//}
 
-        return testi(apple, bread);
+module Bytecode {
+    public fn<void> main() {
+        //vars
+        int a = 1;
+        int b = 16;
+        int c = a + b + 8;
+
+        int t1 = 2;
+        t1 = 3;
+//        t1 += 2;
+//        t1 -= 2;
+//        t1++;
+//        t1--;
+
+        int t2 = 2;
+//        t2 *= 2;
+//        t2 /= 2;
+
+        int y = a^2 / 3 + 4 * 3\8 - add(14, 3);
+//        int z = ++t2 * 64;
+
+        System.out.printlni(c);
+
+        //arithmic ops
+        System.out.printlni(8 + 2);
+        System.out.printlni(8 - 2);
+        System.out.printlni(8 * 2);
+        System.out.printlni(8 / 2);
+        System.out.printlni(8 % 3); //mod
+        System.out.printlni(8 ^ 2); //pow
+        System.out.printlni(2\ 8); //sqrt
+
+        //var types
+        int intA = 15;
+        int intB = 0b1101; //binary 13
+        int intCa = 0x0d; //hex 13
+        int intCb = #0d; //hex 13
+        long longA = 15;
+        long longB = 9223372036854775807;
+
+        //        float floatA = 15.f;
+        //        float floatB = 15f;
+        float floatC = 15.5;
+        float floatD = 15f;
+        //        double doubleA = 15.d;
+        //        double doubleB = 15d;
+        double doubleC = 15.5;
+        double doubleD = 179769313486231570000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000F;
+
+
+        //function calls
+        int printAddRes = printAdd(15, 10);
+
+        System.out.printlnf(addFloat(14.3, 0.7));
     }
-    private fn<int> testi(int a, float b) {
-        return a;
+
+    private fn<int> printAdd(int a, int b) {
+        int result = a + b;
+        System.out.printlni(result);
+        return result;
+    }
+
+    public fn<int> add(int a, int b) {
+        return a + b;
+    }
+
+    private fn<float> addFloat(float a, float b) {
+        return a + b;
     }
 }

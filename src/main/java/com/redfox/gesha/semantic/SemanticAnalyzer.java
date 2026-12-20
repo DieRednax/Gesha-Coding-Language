@@ -105,6 +105,7 @@ public class SemanticAnalyzer {
         for (VarSignature paramInput : paramInputs) {
             if (paramInput.type() == Decl.Type.DOUBLE || paramInput.type() == Decl.Type.LONG) {
                 varSignatureList.add(i++, paramInput);
+                varSignatureList.add(null);
             } else varSignatureList.add(i, paramInput);
 
             i++;
@@ -115,13 +116,16 @@ public class SemanticAnalyzer {
                 Decl.VariableDecl variableDecl = ((Stmt.VarDeclStmt) stmt).decl();
 
                 VarSignature varSignature = new VarSignature(variableDecl.name(), variableDecl.type());
-                vars.add(varSignature);
-
-                if (varSignature.type() == Decl.Type.LONG || varSignature.type() == Decl.Type.DOUBLE) {
-                    varSignatureList.add(i++, varSignature);
-                } else varSignatureList.add(i, varSignature);
 
                 analyzeAssExpr(variableDecl.init(), nonCurrentFunctionSignatures, vars, varSignature.type());
+
+                vars.add(varSignature);
+
+                System.out.println(varSignature);
+                if (varSignature.type() == Decl.Type.LONG || varSignature.type() == Decl.Type.DOUBLE) {
+                    varSignatureList.add(i++, varSignature);
+                    varSignatureList.add(null);
+                } else varSignatureList.add(i, varSignature);
                 i++;
             } else if (stmt instanceof Stmt.ReturnStmt(Expr expr, int line)) { //return stmts
                 if (expr == null) {

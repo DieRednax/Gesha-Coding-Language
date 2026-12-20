@@ -96,7 +96,7 @@ public class GeshaCompiler {
             }
         }
 
-        BytecodeGenerator bytecodeGenerator = new BytecodeGenerator(analyzedAstSemantics);
+        BytecodeGenerator bytecodeGenerator = new BytecodeGenerator(analyzedAstSemantics, true);
         System.out.println("Generating bytecode...");
         byte[] bytecode = bytecodeGenerator.generate();
 

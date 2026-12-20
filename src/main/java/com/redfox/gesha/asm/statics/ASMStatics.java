@@ -1,7 +1,16 @@
 package com.redfox.gesha.asm.statics;
 
 import com.redfox.gesha.ast.Decl;
+import com.redfox.gesha.ast.Expr;
+import com.redfox.gesha.parser.statics.ParserStatics;
+import com.redfox.gesha.tokenizer.Token;
+import com.redfox.gesha.tokenizer.TokenType;
+import lombok.NonNull;
 import org.objectweb.asm.Type;
+
+import static org.objectweb.asm.Opcodes.*;
+import static org.objectweb.asm.Opcodes.ASTORE;
+import static org.objectweb.asm.Opcodes.DSTORE;
 
 public class ASMStatics {
     public static Type convertAstTypeToAsm(Decl.Type astType) {
@@ -14,6 +23,81 @@ public class ASMStatics {
         };
     }
 
+    public static int getReturnOpcodeForType(Decl.Type type) {
+        return switch (type) {
+            case INT -> IRETURN;
+            case LONG -> LRETURN;
+            case FLOAT -> FRETURN;
+            case DOUBLE -> DRETURN;
+            default -> ARETURN;
+        };
+    }
+    public static int getStoreOpcodeForType(Decl.Type type) {
+        return switch (type) {
+            case INT -> ISTORE;
+            case LONG -> LSTORE;
+            case FLOAT -> FSTORE;
+            case DOUBLE -> DSTORE;
+            default -> ASTORE;
+        };
+    }
+    public static int getLoadOpcodeForType(Decl.Type type) {
+        return switch (type) {
+            case INT -> ILOAD;
+            case LONG -> LLOAD;
+            case FLOAT -> FLOAD;
+            case DOUBLE -> DLOAD;
+            default -> ALOAD;
+        };
+    }
+
+    public static int getOpcodeForBinOperationForType(Decl.Type type, Expr.BinaryOperator binaryOperator) {
+        return switch (type) {
+            case INT -> switch (binaryOperator) {
+                case ADD -> IADD;
+                case SUB -> ISUB;
+                case MUL -> IMUL;
+                case DIV -> IDIV;
+                case MOD -> IREM;
+                default -> throw new IllegalStateException(
+                        "Unsupported binary operator"
+                );
+            };
+            case LONG -> switch (binaryOperator) {
+                case ADD -> LADD;
+                case SUB -> LSUB;
+                case MUL -> LMUL;
+                case DIV -> LDIV;
+                case MOD -> LREM;
+                default -> throw new IllegalStateException(
+                        "Unsupported binary operator"
+                );
+            };
+            case FLOAT -> switch (binaryOperator) {
+                case ADD -> FADD;
+                case SUB -> FSUB;
+                case MUL -> FMUL;
+                case DIV -> FDIV;
+                case MOD -> FREM;
+                default -> throw new IllegalStateException(
+                        "Unsupported binary operator"
+                );
+            };
+            case DOUBLE -> switch (binaryOperator) {
+                case ADD -> DADD;
+                case SUB -> DSUB;
+                case MUL -> DMUL;
+                case DIV -> DDIV;
+                case MOD -> DREM;
+                default -> throw new IllegalStateException(
+                        "Unsupported binary operator"
+                );
+            };
+            default -> throw new IllegalStateException(
+                    "Unsupported binary expression type"
+            );
+        };
+    }
 
     public static boolean intIsIconst(int integer) {
         return integer > -2 && integer < 6;
