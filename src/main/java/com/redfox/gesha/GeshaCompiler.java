@@ -24,6 +24,15 @@ import java.util.TreeMap;
 
 public class GeshaCompiler {
     public static void main(String[] args) {
+        boolean genDebugTables = false;
+        if (args.length == 3) {
+            if (args[2].equals("-t") || args[2].equals("--test")) {
+                GeshaCompilerTesting.test(new String[] {args[0], args[1]});
+                return;
+            } else if (args[2].equals("-gt") || args[2].equals("--generate-tables")) {
+                genDebugTables = true;
+            }
+        }
         if (2 > args.length) {
             System.err.println("At least 2 input params must be supplied. Instead present: ");
             System.err.println(Arrays.toString(args));
@@ -47,30 +56,6 @@ public class GeshaCompiler {
 
         System.out.println("Lexing...");
         List<Token> tokens = new Lexer(precompiledSrc.getOutputSrc(), precompiledSrc.getLineOffset()).tokenize();
-//        System.out.println("Tokens: ");
-//        for (Token token : tokens) {
-//            System.out.println(token.getTokenType() + ": " + token.getLexeme());
-//        }
-
-        StringBuilder tokensSB = new StringBuilder();
-        int i = 1 + precompiledSrc.getLineOffset();
-        for (Token token : tokens) {
-            if (token.getLine() > i) {
-                tokensSB.append("\n");
-                i = token.getLine();
-            }
-            tokensSB
-                    .append(token.getTokenType())
-                    .append("(\"")
-                    .append(token.getLexeme())
-                    .append("\", ")
-                    .append(token.getLiteral())
-                    .append(", ")
-                    .append(token.getLine())
-                    .append(")");
-            tokensSB.append(", ");
-
-        }
 
         Parser parser = new Parser(tokens);
         System.out.println("Parsing...");
@@ -79,79 +64,22 @@ public class GeshaCompiler {
         SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer(ast);
         System.out.println("Analyzing semantics...");
         ProgramSemantics analyzedAstSemantics = semanticAnalyzer.analyze();
-        Program analyzedAst = analyzedAstSemantics.program();
 
-        StringBuilder programSemanticsString = new StringBuilder();
-        programSemanticsString.append("FunctionSignatures:\n");
-        for (FunctionSignature functionSignature : analyzedAstSemantics.functionSignatures()) {
-            programSemanticsString.append(functionSignature).append("\n");
-        }
-        programSemanticsString.append("\n\n=====================\nVarSignatures\n");
-        for (String functionName : analyzedAstSemantics.varSignatures().keySet()) {
-            programSemanticsString.append(functionName).append(":\n");
-            int j = 0;
-            for (VarSignature varSignature : analyzedAstSemantics.varSignatures().get(functionName)) {
-                programSemanticsString.append("\t").append(j).append(": ")
-                        .append(varSignature).append("\n");
-                j++;
-            }
-        }
-        programSemanticsString.append("\n\n=====================\nExprSignatures\n");
-        for (String functionName : analyzedAstSemantics.exprSignatures().keySet()) {
-            programSemanticsString.append(functionName).append(":\n");
-            for (ExprSignature exprSignature : analyzedAstSemantics.exprSignatures().get(functionName)) {
-                programSemanticsString.append("\t")
-                        .append(exprSignature).append("\n");
-            }
-        }
-
-        BytecodeGenerator bytecodeGenerator = new BytecodeGenerator(analyzedAstSemantics, true);
+        BytecodeGenerator bytecodeGenerator = new BytecodeGenerator(analyzedAstSemantics, genDebugTables);
         System.out.println("Generating bytecode...");
         byte[] bytecode = bytecodeGenerator.generate();
 
         try {
-            Path outPathTokens = Path.of(args[1] + "/tokens.rft");
-            Path outPathPrecompiledSrc = Path.of(args[1] + "/precompiled.gesha");
-            Path outASTTree = Path.of(args[1] + "/ast.rftree");
-            Path outAnalyzedAstSemantics = Path.of(args[1] + "/analyzed.rfs");
-            Path outAnalyzedASTTree = Path.of(args[1] + "/analyzed.rftree");
-            Path outClassByteC = Path.of(args[1] + "/" + ast.classDecl().name() + ".rsbytec");
-
             Path outClass = Path.of(args[1] + "/" + ast.classDecl().name() + ".class");
 
-            createOrWriteFileString(outPathPrecompiledSrc, precompiledSrc.getOutputSrc());
-            createOrWriteFileString(outPathTokens, tokensSB.toString());
-            createOrWriteFileString(outASTTree, AstPrinter.print(ast));
-            createOrWriteFileString(outAnalyzedAstSemantics, programSemanticsString.toString());
-            createOrWriteFileString(outAnalyzedASTTree, AstPrinter.print(analyzedAst));
-
             createOrWriteFile(outClass, bytecode);
-
-
-            Process process = new ProcessBuilder(
-                    "javap", "-v", "-p", outClass.toString()
-            )
-                    .redirectOutput(outClassByteC.toFile())
-                    .redirectError(ProcessBuilder.Redirect.INHERIT)
-                    .start();
-            int exitCode = process.waitFor();
-            if (exitCode != 0) {
-                throw new IOException("javap failed with exit code " + exitCode);
-            }
-        } catch (IOException | InterruptedException e) {
+        } catch (IOException e) {
             e.printStackTrace();
         }
     }
 
     private static String readInputFile(Path filePath) throws IOException {
         return Files.readString(filePath);
-    }
-    private static void createOrWriteFileString(Path filePath, String content) throws IOException {
-        Path parentDir = filePath.getParent();
-        if (parentDir != null) Files.createDirectories(parentDir);
-        if (Files.notExists(filePath)) Files.createFile(filePath);
-
-        Files.writeString(filePath, content);
     }
     private static void createOrWriteFile(Path filePath, byte[] bytes) throws IOException {
         Path parentDir = filePath.getParent();

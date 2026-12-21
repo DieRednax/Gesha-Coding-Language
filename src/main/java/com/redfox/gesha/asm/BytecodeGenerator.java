@@ -21,16 +21,16 @@ import static org.objectweb.asm.Opcodes.*;
 
 public class BytecodeGenerator {
     private final ProgramSemantics programSemantics;
-    private final boolean generateLocalVarTable;
+    private final boolean generateDebugTables;
 
     private final Program ast;
     private final ClassWriter cw = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
 
-    public BytecodeGenerator(@NonNull ProgramSemantics programSemantics, boolean generateLocalVarTable) {
+    public BytecodeGenerator(@NonNull ProgramSemantics programSemantics, boolean generateDebugTables) {
         this.programSemantics = programSemantics;
         this.ast = programSemantics.program();
 
-        this.generateLocalVarTable = generateLocalVarTable;
+        this.generateDebugTables = generateDebugTables;
     }
 
     public byte[] generate() {
@@ -65,6 +65,10 @@ public class BytecodeGenerator {
         List<Type> parameterTypes = functionDecl.params().stream().map(functionParam ->
                 ASMStatics.convertAstTypeToAsm(functionParam.type())
         ).toList();
+        if (functionDecl.name().equals("main") && functionDecl.params().isEmpty()) {
+            parameterTypes = List.of(Type.getType("[Ljava/lang/String;"));
+        }
+
         String descriptor = Type.getMethodDescriptor(
                 ASMStatics.convertAstTypeToAsm(functionDecl.type()), parameterTypes.toArray(new Type[0])
         );
@@ -90,7 +94,7 @@ public class BytecodeGenerator {
 
         mv.visitLabel(end);
 
-        if (generateLocalVarTable) {
+        if (generateDebugTables) {
             for (VarSignature varSignature : varSignatures) {
                 if (varSignature != null) {
                     mv.visitLocalVariable(
@@ -110,6 +114,12 @@ public class BytecodeGenerator {
     }
 
     private void generateStmt(Stmt stmt, MethodVisitor mv, List<VarSignature> varSignatures, Decl.FunctionDecl functionDecl) {
+        if (generateDebugTables) {
+            Label lineLabel = new Label();
+            mv.visitLabel(lineLabel);
+            mv.visitLineNumber(stmt.line(), lineLabel);
+        }
+
         if (stmt instanceof Stmt.ReturnStmt(Expr expr, int line)) {
             if (expr == null) {
                 mv.visitInsn(RETURN);
@@ -194,6 +204,12 @@ public class BytecodeGenerator {
         if (binOpcode == IADD) {
             if (unary.postfix()) mv.visitVarInsn(ILOAD, index);
             mv.visitIincInsn(index, 1);
+            if (!unary.postfix()) mv.visitVarInsn(ILOAD, index);
+
+            return;
+        } else if (binOpcode == ISUB) {
+            if (unary.postfix()) mv.visitVarInsn(ILOAD, index);
+            mv.visitIincInsn(index, -1);
             if (!unary.postfix()) mv.visitVarInsn(ILOAD, index);
 
             return;

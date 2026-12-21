@@ -12,6 +12,12 @@ module Main {
          t1++;
          t1--;
 
+         float f3 = 2f;
+         f3++;
+         f3--;
+         ++f3;
+         --f3;
+
          int t2 = 2;
          t2 *= 2;
          t2 /= 2;

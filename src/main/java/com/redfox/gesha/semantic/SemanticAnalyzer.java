@@ -123,7 +123,6 @@ public class SemanticAnalyzer {
 
                 vars.add(varSignature);
 
-                System.out.println(varSignature);
                 if (varSignature.type() == Decl.Type.LONG || varSignature.type() == Decl.Type.DOUBLE) {
                     varSignatureList.add(i++, varSignature);
                     varSignatureList.add(null);

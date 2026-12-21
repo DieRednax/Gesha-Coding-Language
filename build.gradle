@@ -1,10 +1,11 @@
 plugins {
     id 'java'
     id 'application'
+    id 'com.gradleup.shadow' version '9.3.0'
 }
 
 group = 'com.redfox'
-version = '1.0-SNAPSHOT'
+version = '0.1.0-alpha'
 
 repositories {
     mavenCentral()
@@ -27,4 +28,12 @@ test {
 
 application {
     setMainClass 'com.redfox.gesha.GeshaCompiler'
+}
+
+jar {
+    manifest {
+        attributes(
+                'Main-Class': 'com.redfox.gesha.GeshaCompiler'
+        )
+    }
 }
