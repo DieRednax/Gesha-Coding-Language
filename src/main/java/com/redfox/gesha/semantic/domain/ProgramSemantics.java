@@ -6,5 +6,6 @@ import java.util.List;
 import java.util.Map;
 
 public record ProgramSemantics(Program program,
-        List<FunctionSignature> functionSignatures, Map<String, List<VarSignature>> varSignatures) {
+        List<FunctionSignature> functionSignatures, Map<String, List<VarSignature>> varSignatures,
+                               Map<String, List<ExprSignature>> exprSignatures) {
 }

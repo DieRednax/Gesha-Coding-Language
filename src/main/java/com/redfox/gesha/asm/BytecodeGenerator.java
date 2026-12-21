@@ -5,6 +5,7 @@ import com.redfox.gesha.ast.Decl;
 import com.redfox.gesha.ast.Expr;
 import com.redfox.gesha.ast.Program;
 import com.redfox.gesha.ast.Stmt;
+import com.redfox.gesha.semantic.domain.ExprSignature;
 import com.redfox.gesha.semantic.domain.FunctionSignature;
 import com.redfox.gesha.semantic.domain.ProgramSemantics;
 import com.redfox.gesha.semantic.domain.VarSignature;
@@ -119,9 +120,19 @@ public class BytecodeGenerator {
             }
         } else if (stmt instanceof Stmt.VarDeclStmt(Decl.VariableDecl decl, int line)) {
             generateVarDecl(decl, mv, varSignatures);
-        }
-        else if (stmt instanceof Stmt.ExprStmt(Expr expr, int line)) {
-            generateExpr(expr, mv, varSignatures, Decl.Type.VOID);
+        } else if (stmt instanceof Stmt.ExprStmt(Expr expr, int line)) {
+            ExprSignature exprSignature = null;
+            for (ExprSignature exprSig : programSemantics.exprSignatures().get(functionDecl.name())) {
+                if (exprSig.expr().equals(expr)) {
+                    exprSignature = exprSig;
+                }
+            }
+            if (exprSignature == null || exprSignature.computeType() == Decl.Type.VOID || expr instanceof Expr.Assignment) {
+                generateExpr(expr, mv, varSignatures, Decl.Type.VOID);
+            } else {
+                generateExpr(expr, mv, varSignatures, exprSignature.computeType());
+                mv.visitInsn(POP);
+            }
         }
     }
 

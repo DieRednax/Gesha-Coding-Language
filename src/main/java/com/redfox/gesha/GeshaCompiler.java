@@ -6,6 +6,7 @@ import com.redfox.gesha.parser.Parser;
 import com.redfox.gesha.precompiler.PrecompileOutputData;
 import com.redfox.gesha.precompiler.Precompiler;
 import com.redfox.gesha.semantic.SemanticAnalyzer;
+import com.redfox.gesha.semantic.domain.ExprSignature;
 import com.redfox.gesha.semantic.domain.FunctionSignature;
 import com.redfox.gesha.semantic.domain.ProgramSemantics;
 import com.redfox.gesha.semantic.domain.VarSignature;
@@ -93,6 +94,14 @@ public class GeshaCompiler {
                 programSemanticsString.append("\t").append(j).append(": ")
                         .append(varSignature).append("\n");
                 j++;
+            }
+        }
+        programSemanticsString.append("\n\n=====================\nExprSignatures\n");
+        for (String functionName : analyzedAstSemantics.exprSignatures().keySet()) {
+            programSemanticsString.append(functionName).append(":\n");
+            for (ExprSignature exprSignature : analyzedAstSemantics.exprSignatures().get(functionName)) {
+                programSemanticsString.append("\t")
+                        .append(exprSignature).append("\n");
             }
         }
 

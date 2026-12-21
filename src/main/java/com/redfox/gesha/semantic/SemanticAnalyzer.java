@@ -18,6 +18,7 @@ import java.util.Map;
 
 public class SemanticAnalyzer {
     private final Map<String, List<VarSignature>> varSignatures = new HashMap<>();
+    private final Map<String, List<ExprSignature>> exprSignatures = new HashMap<>();
 
     private final Program program;
 
@@ -41,7 +42,7 @@ public class SemanticAnalyzer {
 
 //        newProgram = new Program(newClassDecl);
 
-        return new ProgramSemantics(program, functionSignatures, varSignatures);
+        return new ProgramSemantics(program, functionSignatures, varSignatures, exprSignatures);
     }
 
     public List<FunctionSignature> analyzeFunctionSignatures(@NonNull List<Decl.FunctionDecl> functionDecls) {
@@ -100,6 +101,7 @@ public class SemanticAnalyzer {
         ).toList();
         List<VarSignature> vars = new ArrayList<>(List.copyOf(paramInputs));
 
+        List<ExprSignature> exprSigList = new ArrayList<>();
         List<VarSignature> varSignatureList = new ArrayList<>();
         int i = 0;
         for (VarSignature paramInput : paramInputs) {
@@ -157,11 +159,13 @@ public class SemanticAnalyzer {
 
                     analyzeAssExpr(analyzeExpr, nonCurrentFunctionSignatures, vars, assVarType);
                 }
-                analyzePureExpr(expr, nonCurrentFunctionSignatures, vars);
+                ExprSignature pureSig = analyzePureExpr(expr, nonCurrentFunctionSignatures, vars);
+                exprSigList.add(pureSig);
             }
         }
 
         varSignatures.put(currentSignature.name(), varSignatureList);
+        exprSignatures.put(currentSignature.name(), exprSigList);
 
         return null;
     }
