@@ -80,6 +80,8 @@ public class Lexer {
                     addToken(tokens, TokenType.ASSIGN_SUB, null);
                 } else if (match('-')) {
                     addToken(tokens, TokenType.OPERATOR_DEC, null);
+                } else if (Character.isDigit(peek()) || match('#')) {
+                    scanNumber(tokens);
                 } else {
                     addToken(tokens, TokenType.OPERATOR_SUB, null);
                 }
@@ -91,6 +93,19 @@ public class Lexer {
                     null
             );
             case '%' -> addToken(tokens, TokenType.OPERATOR_MOD, null);
+
+            case '\'' -> {
+                String charLiteral;
+                if (peek() != '\\') {
+                    charLiteral = String.valueOf(advance());
+                } else {
+                    advance();
+                    charLiteral = "\\" + advance();
+                }
+
+                addToken(tokens, TokenType.CHAR_LITERAL, charLiteral, String.format("'%s'", charLiteral));
+                advance();
+            }
 
             case ' ', '\r', '\t' -> {}
 
@@ -140,8 +155,8 @@ public class Lexer {
 
     private void scanNumber(List<Token> tokens) {
         while (Character.isDigit(peek())
-                || (peek() == 'b' && currentLexeme().equals("0"))
-                || (peek() == 'x' && currentLexeme().equals("0"))
+                || (peek() == 'b' && (currentLexeme().equals("0") || currentLexeme().equals("-0")))
+                || (peek() == 'x' && (currentLexeme().equals("0") || currentLexeme().equals("-0")))
                 || currentLexeme().equals("#")
                 || (TokenStatics.getHexCharacters().contains(peek())
                     && (currentLexeme().contains("0x") || currentLexeme().contains("#")))
@@ -154,15 +169,18 @@ public class Lexer {
         boolean floatLiteral = false;
 
         if (peek() == 'F' || peek() == 'f') {
-            if (!lexeme.startsWith("0x") && !lexeme.startsWith("0b")) {
+            if (!lexeme.startsWith("0x") && !lexeme.startsWith("0b")
+                    && !lexeme.startsWith("-0x") && !lexeme.startsWith("-0b")) {
                 advance();
                 floatLiteral = true;
             }
         }
 
+        System.out.println(lexeme);
+
         try {
-            if (lexeme.startsWith("0b")
-                    || lexeme.startsWith("0x")) {
+            if (lexeme.startsWith("0b") || lexeme.startsWith("0x")
+                    || lexeme.startsWith("-0b") || lexeme.startsWith("-0x")) {
 
                 long value = TokenStatics.parseAnyStringToLong(lexeme);
 

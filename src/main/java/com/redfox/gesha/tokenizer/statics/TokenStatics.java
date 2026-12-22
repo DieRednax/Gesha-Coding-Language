@@ -15,7 +15,13 @@ public class TokenStatics {
                 "long",
                 "float",
                 "double",
-                "return"
+                "return",
+                "byte",
+                "short",
+                "bool",
+                "char",
+                "true",
+                "false"
         );
     }
 

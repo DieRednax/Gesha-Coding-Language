@@ -1,7 +1,6 @@
 package com.redfox.gesha.tokenizer;
 
 public enum TokenType {
-    NUM_LITERAL,
     IDENTIFIER,
     KEYWORD,
     ASSIGN_EQ,
@@ -36,6 +35,9 @@ public enum TokenType {
 //    OPERATOR_GT,
 //    OPERATOR_LT,
 //    OPERATOR_GE,
+
+    NUM_LITERAL,
+    CHAR_LITERAL,
 
     SEMI_COLON,
     COMMA,

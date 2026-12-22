@@ -1,0 +1,11 @@
+module A2 {
+    byte aByte = 12;
+    short aShort = 433;
+    char aChar = '\\';
+    char bChar = 'b';
+    bool trueB = true;
+    bool falseB = false;
+
+    int nNr = -4323;
+    int nNr1 = -1;
+}
