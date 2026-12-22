@@ -20,6 +20,7 @@ public class ASMStatics {
             case FLOAT -> Type.FLOAT_TYPE;
             case DOUBLE -> Type.DOUBLE_TYPE;
             case VOID -> Type.VOID_TYPE;
+            default -> throw new IllegalArgumentException();
         };
     }
 

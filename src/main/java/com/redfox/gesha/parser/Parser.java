@@ -349,6 +349,15 @@ public class Parser {
             return new Expr.FloatLiteral(Double.parseDouble(
                     consume(TokenType.NUM_LITERAL, basicExpectComplexError("floating point literal")).getLiteral()
             ), previous().getLine());
+        } else if (isExprCharLiteral(peek())) {
+            return new Expr.CharLiteral(
+                    consume(TokenType.CHAR_LITERAL, basicExpectComplexError("char literal")).getLiteral().charAt(0),
+                    previous().getLine()
+            );
+        } else if (isExprBoolLiteral(peek())) {
+            return new Expr.BoolLiteral(Boolean.parseBoolean(
+                    consume(TokenType.KEYWORD, basicExpectComplexError("bool literal [true/false]")).getLexeme()
+            ), previous().getLine());
         } else if (isExprVar(peek(), peek2x())) {
             return new Expr.Variable(
                     consume(TokenType.IDENTIFIER, basicExpectComplexError("<var name>")).getLexeme(),
@@ -394,6 +403,15 @@ public class Parser {
                 && token.getLexeme().endsWith("f");
     }
 
+    public boolean isExprCharLiteral(Token token) {
+        return token.getTokenType() == TokenType.CHAR_LITERAL;
+    }
+
+    public boolean isExprBoolLiteral(Token token) {
+        return token.getTokenType() == TokenType.KEYWORD
+                && ParserStatics.boolKeywords().contains(token.getLexeme());
+    }
+
     public boolean isExprVar(@NonNull Token token, Token tokenB) {
         return token.getTokenType() == TokenType.IDENTIFIER
                 && tokenB.getTokenType() != TokenType.LEFT_P;
@@ -406,7 +424,8 @@ public class Parser {
 
     public boolean isExprVal(Token token, Token tokenB) {
         return isExprIntLiteral(token) || isExprFloatLiteral(token)
-                || isExprVar(token, tokenB) || isExprMetCall(token, tokenB);
+                || isExprVar(token, tokenB) || isExprMetCall(token, tokenB)
+                || isExprCharLiteral(token) || isExprBoolLiteral(token);
     }
 
     //privates

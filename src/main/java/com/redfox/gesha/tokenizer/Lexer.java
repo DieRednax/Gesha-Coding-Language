@@ -176,8 +176,6 @@ public class Lexer {
             }
         }
 
-        System.out.println(lexeme);
-
         try {
             if (lexeme.startsWith("0b") || lexeme.startsWith("0x")
                     || lexeme.startsWith("-0b") || lexeme.startsWith("-0x")) {

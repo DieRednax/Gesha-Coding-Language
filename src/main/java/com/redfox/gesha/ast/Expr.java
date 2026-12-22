@@ -6,6 +6,7 @@ import java.util.Map;
 
 public sealed interface Expr permits
         Expr.IntLiteral, Expr.FloatLiteral, Expr.LongLiteral, Expr.DoubleLiteral,
+        Expr.CharLiteral, Expr.BoolLiteral,
         Expr.Variable, Expr.Unary, Expr.Binary, Expr.CallExpr, Expr.Assignment {
 
     int line();
@@ -14,6 +15,9 @@ public sealed interface Expr permits
     record FloatLiteral(double value, int line) implements Expr {}
     record LongLiteral(long value, int line) implements Expr {}
     record DoubleLiteral(double value, int line) implements Expr {}
+
+    record CharLiteral(char value, int line) implements Expr {}
+    record BoolLiteral(boolean value, int line) implements Expr {}
 
     record Variable(String name, int line) implements Expr {}
 

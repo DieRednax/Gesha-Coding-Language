@@ -31,7 +31,12 @@ public sealed interface Decl permits
         INT("int"),
         LONG("long"),
         FLOAT("float"),
-        DOUBLE("double");
+        DOUBLE("double"),
+
+        BYTE("byte"),
+        SHORT("short"),
+        CHAR("char"),
+        BOOL("bool");
 
         private String lexeme;
         private static Map<String, Type> LEXEME_MAP = new HashMap<>();

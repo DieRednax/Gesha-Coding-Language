@@ -24,6 +24,10 @@ public class ParserStatics {
                 "long",
                 "float",
                 "double",
+                "byte",
+                "short",
+                "char",
+                "bool",
                 "void"
         );
     }
@@ -33,7 +37,18 @@ public class ParserStatics {
                 "int",
                 "long",
                 "float",
-                "double"
+                "double",
+                "byte",
+                "short",
+                "char",
+                "bool"
+        );
+    }
+
+    public static List<String> boolKeywords() {
+        return List.of(
+                "true",
+                "false"
         );
     }
 

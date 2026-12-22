@@ -75,6 +75,8 @@ public final class AstPrinter {
         if (expr == null) return node("<null expression>");
         if (expr instanceof Expr.IntLiteral e) return node("IntLiteral: " + e.value());
         if (expr instanceof Expr.FloatLiteral e) return node("FloatLiteral: " + e.value());
+        if (expr instanceof Expr.CharLiteral e) return node("CharLiteral: '" + e.value() + "' (" + (int)e.value() + ")");
+        if (expr instanceof Expr.BoolLiteral e) return node("BoolLiteral: " + e.value());
         if (expr instanceof Expr.Variable e) return node("Variable: " + e.name());
 
         if (expr instanceof Expr.CallExpr e) {

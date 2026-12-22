@@ -71,9 +71,9 @@ public class GeshaCompilerTesting {
 
         }
 
-//        Parser parser = new Parser(tokens);
-//        System.out.println("Parsing...");
-//        Program ast = parser.parseProgram();
+        Parser parser = new Parser(tokens);
+        System.out.println("Parsing...");
+        Program ast = parser.parseProgram();
 //
 //        SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer(ast);
 //        System.out.println("Analyzing semantics...");
@@ -120,7 +120,7 @@ public class GeshaCompilerTesting {
 
             createOrWriteFileString(outPathPrecompiledSrc, precompiledSrc.getOutputSrc());
             createOrWriteFileString(outPathTokens, tokensSB.toString());
-//            createOrWriteFileString(outASTTree, AstPrinter.print(ast));
+            createOrWriteFileString(outASTTree, AstPrinter.print(ast));
 //            createOrWriteFileString(outAnalyzedAstSemantics, programSemanticsString.toString());
 //            createOrWriteFileString(outAnalyzedASTTree, AstPrinter.print(analyzedAst));
 //
