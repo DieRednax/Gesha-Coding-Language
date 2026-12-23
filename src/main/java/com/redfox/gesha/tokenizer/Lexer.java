@@ -104,7 +104,9 @@ public class Lexer {
                 }
 
                 addToken(tokens, TokenType.CHAR_LITERAL, charLiteral, String.format("'%s'", charLiteral));
-                advance();
+                if (peek() == '\'') {
+                    advance();
+                } else throw new LexerException(String.format("Expected ' at line %d but found '%s'", line, peek()));
             }
 
             case ' ', '\r', '\t' -> {}

@@ -174,6 +174,13 @@ public class Parser {
         while (!check(TokenType.RIGHT_CP)) {
             switch (peek().getTokenType()) {
                 case KEYWORD -> {
+                    if (ParserStatics.boolKeywords().contains(peek().getLexeme())) {
+                        int line = peek().getLine();
+                        stmts.add(new Stmt.ExprStmt(parseExpr(), line));
+                        consumeSemiColon();
+                        break;
+                    }
+
                     if (ParserStatics.varTypes().contains(peek().getLexeme())) {
                         int line = peek().getLine();
                         stmts.add(new Stmt.VarDeclStmt(parseVarDecl(), line));
@@ -192,7 +199,7 @@ public class Parser {
                         }
                     }
                 }
-                case OPERATOR_INC, OPERATOR_DEC, IDENTIFIER, NUM_LITERAL -> {
+                case OPERATOR_INC, OPERATOR_DEC, IDENTIFIER, NUM_LITERAL, CHAR_LITERAL -> {
                     int line = peek().getLine();
                     stmts.add(new Stmt.ExprStmt(parseExpr(), line));
                     consumeSemiColon();

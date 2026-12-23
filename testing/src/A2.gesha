@@ -1,11 +1,12 @@
 module A2 {
     public fn<void> main() {
-        byte aByte = 12;
-        short aShort = 433;
-        char aChar = '\\';
+        byte aByte = 123;
+        short aShort = 4444;
+        char aChar = '3';
         char bChar = 'b';
         bool trueB = true;
         bool falseB = false;
+        aByte++;
 
         int nNr = -4323;
         int nNr1 = -1;

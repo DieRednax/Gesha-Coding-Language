@@ -11,10 +11,7 @@ import com.redfox.gesha.semantic.domain.VarSignature;
 import com.redfox.gesha.semantic.statics.SemanticStatics;
 import lombok.NonNull;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 public class SemanticAnalyzer {
     private final Map<String, List<VarSignature>> varSignatures = new HashMap<>();
@@ -154,6 +151,9 @@ public class SemanticAnalyzer {
                             assVarName, line
                     ));
 
+                    checkIllegalOperatorsForType(assVarType, Decl.Type.BOOL, List.of(assignment.operator()),
+                            SemanticStatics.illegalBoolOperators(), line);
+
                     Expr analyzeExpr = assignment.val();
 
                     analyzeAssExpr(analyzeExpr, nonCurrentFunctionSignatures, vars, assVarType);
@@ -173,8 +173,12 @@ public class SemanticAnalyzer {
         Decl.Type computeType = null;
 
         List<Expr> exprValues = getExpressionValues(expr);
+        List<Enum<?>> exprOperators = getExpressionOperators(expr);
+
         final String intType = "INT";
         final String floatType = "FLOAT";
+        final String charType = "CHAR";
+        final String boolType = "BOOL";
         boolean needLarge = false;
 
         String overType = null;
@@ -184,7 +188,7 @@ public class SemanticAnalyzer {
                 if (overType == null || overType.equals(intType)) {
                     overType = intType;
                 } else throw new SemanticException(String.format(
-                        "Expression value type ('%s' : %s) does not match rest of expression. (line %d)",
+                        "Expression value type (%s : %s) does not match rest of expression. (line %d)",
                         value, SemanticStatics.isInt(value) ? "int" : "long", line
                 ));
                 if (!needLarge) {
@@ -194,18 +198,34 @@ public class SemanticAnalyzer {
                 if (overType == null || overType.equals(floatType)) {
                     overType = floatType;
                 } else throw new SemanticException(String.format(
-                        "Expression value type ('%s' : %s) does not match rest of expression. (line %d)",
+                        "Expression value type (%s : %s) does not match rest of expression. (line %d)",
                         value, SemanticStatics.isFloat(value) ? "float" : "double", line
                 ));
                 if (!needLarge) {
                     needLarge = !SemanticStatics.isFloat(value);
                 }
+            } else if (exprVal instanceof Expr.CharLiteral(char value, int line)) {
+                if (overType == null || overType.equals(charType)) {
+                    overType = charType;
+                } else throw new SemanticException(String.format(
+                        "Expression value type ('%s' : %s) does not match rest of expression. (line %d)",
+                        value, "char", line
+                ));
+            } else if (exprVal instanceof Expr.BoolLiteral(boolean value, int line)) {
+                if (overType == null || overType.equals(boolType)) {
+                    overType = boolType;
+                } else throw new SemanticException(String.format(
+                        "Expression value type (%s : %s) does not match rest of expression. (line %d)",
+                        value, "bool", line
+                ));
             } else if (exprVal instanceof Expr.Variable(String name, int line)) {
                 VarSignature varSignature = findVarSigForVariableExprVal(name, varSignatures, line);
 
                 String overTypeForType = switch (varSignature.type()) {
-                    case INT, LONG -> intType;
+                    case INT, LONG, BYTE, SHORT -> intType;
                     case FLOAT, DOUBLE -> floatType;
+                    case CHAR -> charType;
+                    case BOOL -> boolType;
                     default -> null;
                 };
 
@@ -220,7 +240,7 @@ public class SemanticAnalyzer {
                 FunctionSignature functionSignature = findFuncSigForCallExpr(name, functionSignatures, line);
 
                 String overTypeForType = switch (functionSignature.returnType()) {
-                    case INT, LONG -> intType;
+                    case INT, LONG, BYTE, SHORT, CHAR, BOOL -> intType;
                     case FLOAT, DOUBLE -> floatType;
                     default -> null;
                 };
@@ -250,13 +270,16 @@ public class SemanticAnalyzer {
             } else throw new SemanticException(String.format("Unknown expression value '%s' at line %d", exprVal, expr.line()));
         }
 
-        if (overType == null) {
-            computeType = Decl.Type.VOID;
-        } else if (overType.equals(intType)) {
-            computeType = needLarge ? Decl.Type.LONG : Decl.Type.INT;
-        } else if (overType.equals(floatType)) {
-            computeType = needLarge ? Decl.Type.DOUBLE : Decl.Type.FLOAT;
-        }
+        computeType = switch (overType) {
+            case intType -> needLarge ? Decl.Type.LONG : Decl.Type.INT;
+            case floatType -> needLarge ? Decl.Type.DOUBLE : Decl.Type.FLOAT;
+            case charType -> Decl.Type.CHAR;
+            case boolType -> Decl.Type.BOOL;
+            case null, default -> Decl.Type.VOID;
+        };
+
+        checkIllegalOperatorsForType(computeType, Decl.Type.BOOL, exprOperators, SemanticStatics.illegalBoolOperators(),
+                expr.line());
 
         return new ExprSignature(computeType, expr);
     }
@@ -264,34 +287,64 @@ public class SemanticAnalyzer {
     public ExprSignature analyzeAssExpr(Expr expr, List<FunctionSignature> functionSignatures,
             List<VarSignature> varSignatures, Decl.Type expectedComputeType) {
         List<Expr> exprValues = getExpressionValues(expr);
+        List<Enum<?>> exprOperators = getExpressionOperators(expr);
 
         for (Expr exprVal : exprValues) {
             if (exprVal instanceof Expr.IntLiteral(long value, int line)) {
-                if (expectedComputeType != Decl.Type.INT && expectedComputeType != Decl.Type.LONG) throw new SemanticException(
-                        String.format(
-                                "Expression value type ('%s' : %s) does not match required type (%s) (line %d)",
-                                value, "int/long", expectedComputeType, line
-                        )
-                );
+                if (expectedComputeType != Decl.Type.INT && expectedComputeType != Decl.Type.LONG
+                        && expectedComputeType != Decl.Type.BYTE && expectedComputeType != Decl.Type.SHORT) {
+                    throw new SemanticException(
+                            String.format(
+                                    "Expression value type (%s : %s) does not match required type (%s) (line %d)",
+                                    value, "byte/short/int/long", expectedComputeType, line
+                            )
+                    );
+                }
 
+                if (expectedComputeType == Decl.Type.BYTE) {
+                    if (!SemanticStatics.isByte(value)) throw new SemanticException(String.format(
+                            "Expression value type (%s : %s) does not match required type (%s) (line %d)",
+                            value, "short/int/long", expectedComputeType, line
+                    ));
+                }
+                if (expectedComputeType == Decl.Type.SHORT) {
+                    if (!SemanticStatics.isShort(value)) throw new SemanticException(String.format(
+                            "Expression value type (%s : %s) does not match required type (%s) (line %d)",
+                            value, "int/long", expectedComputeType, line
+                    ));
+                }
                 if (expectedComputeType == Decl.Type.INT) {
                     if (!SemanticStatics.isInt(value)) throw new SemanticException(String.format(
-                            "Expression value type ('%s' : %s) does not match required type (%s) (line %d)",
+                            "Expression value type (%s : %s) does not match required type (%s) (line %d)",
                             value, "long", expectedComputeType, line
                     ));
                 }
             } else if (exprVal instanceof Expr.FloatLiteral(double value, int line)) {
                 if (expectedComputeType != Decl.Type.FLOAT && expectedComputeType != Decl.Type.DOUBLE) throw new SemanticException(
                         String.format(
-                                "Expression value type ('%s' : %s) does not match required type (%s) (line %d)",
+                                "Expression value type (%s : %s) does not match required type (%s) (line %d)",
                                 value, "float/double", expectedComputeType, line
                         )
                 );
 
                 if (expectedComputeType == Decl.Type.FLOAT) {
                     if (!SemanticStatics.isFloat(value)) throw new SemanticException(String.format(
-                            "Expression value type ('%s' : %s) does not match required type (%s) (line %d)",
+                            "Expression value type (%s : %s) does not match required type (%s) (line %d)",
                             value, "double", expectedComputeType, line
+                    ));
+                }
+            } else if (exprVal instanceof Expr.CharLiteral(char value, int line)) {
+                if (expectedComputeType != Decl.Type.CHAR) {
+                    throw new SemanticException(String.format(
+                            "Expression value type ('%s' : %s) does not match required type (%s) (line %d)",
+                            value, "char", expectedComputeType, line
+                    ));
+                }
+            } else if (exprVal instanceof Expr.BoolLiteral(boolean value, int line)) {
+                if (expectedComputeType != Decl.Type.BOOL) {
+                    throw new SemanticException(String.format(
+                            "Expression value type (%s : %s) does not match required type (%s) (line %d)",
+                            value, "bool", expectedComputeType, line
                     ));
                 }
             } else if (exprVal instanceof Expr.Variable(String name, int line)) {
@@ -317,6 +370,11 @@ public class SemanticAnalyzer {
             } else throw new SemanticException(String.format("Unknown expression value '%s' at line %d", exprVal, expr.line()));
         }
 
+        checkIllegalOperatorsForType(expectedComputeType, Decl.Type.BOOL, exprOperators,
+                SemanticStatics.illegalBoolOperators(), expr.line());
+
+        //Future todo: other types' illegal operators
+
         return new ExprSignature(expectedComputeType, expr);
     }
 
@@ -327,6 +385,12 @@ public class SemanticAnalyzer {
         return values;
     }
 
+    private @NonNull List<Enum<?>> getExpressionOperators(Expr expr) {
+        List<Enum<?>> enums = new ArrayList<>();
+        collectExpressionOperators(expr, enums);
+        return enums;
+    }
+
     private void collectExpressionValues(Expr expr, List<Expr> values) {
         if (expr == null) {
             return;
@@ -334,6 +398,8 @@ public class SemanticAnalyzer {
 
         if (expr instanceof Expr.IntLiteral
                 || expr instanceof Expr.FloatLiteral
+                || expr instanceof Expr.CharLiteral
+                || expr instanceof Expr.BoolLiteral
                 || expr instanceof Expr.Variable) {
 
             values.add(expr);
@@ -364,6 +430,20 @@ public class SemanticAnalyzer {
         }
     }
 
+    private void collectExpressionOperators(Expr expr, List<Enum<?>> operators) {
+        if (expr == null) {
+            return;
+        }
+
+        if (expr instanceof Expr.Binary bin) {
+            operators.add(bin.operator());
+        } else if (expr instanceof Expr.Unary un) {
+            operators.add(un.operator());
+        } else if (expr instanceof Expr.Assignment ass) {
+            operators.add(ass.operator());
+        }
+    }
+
     private @NonNull VarSignature findVarSigForVariableExprVal(String varName, @NonNull List<VarSignature> varSignatures, int line) {
         VarSignature varSignature = null;
         for (VarSignature variableSig : varSignatures) {
@@ -390,6 +470,21 @@ public class SemanticAnalyzer {
         ));
 
         return functionSignature;
+    }
+
+    private void checkIllegalOperatorsForType(Decl.Type expectedComputeType, Decl.Type type, @NonNull List<Enum<?>> operators,
+                                              List<Enum<?>> illegalOperators, int line) {
+        Set<Enum<?>> illegalOperatorSet = new HashSet<>(illegalOperators);
+        List<Enum<?>> matches = operators.stream().filter(illegalOperatorSet::contains).toList();
+
+        if (expectedComputeType == type) {
+            if (!matches.isEmpty()) {
+                throw new SemanticException(String.format(
+                        "Illegal operators for type %s: %s at line %d",
+                        type.toString(), matches, line
+                ));
+            }
+        }
     }
 
 }

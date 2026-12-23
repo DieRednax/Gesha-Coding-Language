@@ -75,34 +75,34 @@ public class GeshaCompilerTesting {
         System.out.println("Parsing...");
         Program ast = parser.parseProgram();
 //
-//        SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer(ast);
-//        System.out.println("Analyzing semantics...");
-//        ProgramSemantics analyzedAstSemantics = semanticAnalyzer.analyze();
-//        Program analyzedAst = analyzedAstSemantics.program();
-//
-//        StringBuilder programSemanticsString = new StringBuilder();
-//        programSemanticsString.append("FunctionSignatures:\n");
-//        for (FunctionSignature functionSignature : analyzedAstSemantics.functionSignatures()) {
-//            programSemanticsString.append(functionSignature).append("\n");
-//        }
-//        programSemanticsString.append("\n\n=====================\nVarSignatures\n");
-//        for (String functionName : analyzedAstSemantics.varSignatures().keySet()) {
-//            programSemanticsString.append(functionName).append(":\n");
-//            int j = 0;
-//            for (VarSignature varSignature : analyzedAstSemantics.varSignatures().get(functionName)) {
-//                programSemanticsString.append("\t").append(j).append(": ")
-//                        .append(varSignature).append("\n");
-//                j++;
-//            }
-//        }
-//        programSemanticsString.append("\n\n=====================\nExprSignatures\n");
-//        for (String functionName : analyzedAstSemantics.exprSignatures().keySet()) {
-//            programSemanticsString.append(functionName).append(":\n");
-//            for (ExprSignature exprSignature : analyzedAstSemantics.exprSignatures().get(functionName)) {
-//                programSemanticsString.append("\t")
-//                        .append(exprSignature).append("\n");
-//            }
-//        }
+        SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer(ast);
+        System.out.println("Analyzing semantics...");
+        ProgramSemantics analyzedAstSemantics = semanticAnalyzer.analyze();
+        Program analyzedAst = analyzedAstSemantics.program();
+
+        StringBuilder programSemanticsString = new StringBuilder();
+        programSemanticsString.append("FunctionSignatures:\n");
+        for (FunctionSignature functionSignature : analyzedAstSemantics.functionSignatures()) {
+            programSemanticsString.append(functionSignature).append("\n");
+        }
+        programSemanticsString.append("\n\n=====================\nVarSignatures\n");
+        for (String functionName : analyzedAstSemantics.varSignatures().keySet()) {
+            programSemanticsString.append(functionName).append(":\n");
+            int j = 0;
+            for (VarSignature varSignature : analyzedAstSemantics.varSignatures().get(functionName)) {
+                programSemanticsString.append("\t").append(j).append(": ")
+                        .append(varSignature).append("\n");
+                j++;
+            }
+        }
+        programSemanticsString.append("\n\n=====================\nExprSignatures\n");
+        for (String functionName : analyzedAstSemantics.exprSignatures().keySet()) {
+            programSemanticsString.append(functionName).append(":\n");
+            for (ExprSignature exprSignature : analyzedAstSemantics.exprSignatures().get(functionName)) {
+                programSemanticsString.append("\t")
+                        .append(exprSignature).append("\n");
+            }
+        }
 //
 //        BytecodeGenerator bytecodeGenerator = new BytecodeGenerator(analyzedAstSemantics, true);
 //        System.out.println("Generating bytecode...");
@@ -121,8 +121,8 @@ public class GeshaCompilerTesting {
             createOrWriteFileString(outPathPrecompiledSrc, precompiledSrc.getOutputSrc());
             createOrWriteFileString(outPathTokens, tokensSB.toString());
             createOrWriteFileString(outASTTree, AstPrinter.print(ast));
-//            createOrWriteFileString(outAnalyzedAstSemantics, programSemanticsString.toString());
-//            createOrWriteFileString(outAnalyzedASTTree, AstPrinter.print(analyzedAst));
+            createOrWriteFileString(outAnalyzedAstSemantics, programSemanticsString.toString());
+            createOrWriteFileString(outAnalyzedASTTree, AstPrinter.print(analyzedAst));
 //
 //            createOrWriteFile(outClass, bytecode);
 //

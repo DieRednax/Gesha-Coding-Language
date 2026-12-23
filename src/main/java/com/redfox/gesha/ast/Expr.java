@@ -71,6 +71,11 @@ public sealed interface Expr permits
         public String getLexeme() {
             return lexeme;
         }
+
+        @Override
+        public String toString() {
+            return lexeme;
+        }
     }
 
     enum UnaryOperator {
@@ -99,6 +104,11 @@ public sealed interface Expr permits
         }
 
         public String getLexeme() {
+            return lexeme;
+        }
+
+        @Override
+        public String toString() {
             return lexeme;
         }
     }
@@ -132,6 +142,11 @@ public sealed interface Expr permits
         }
 
         public String getLexeme() {
+            return lexeme;
+        }
+
+        @Override
+        public String toString() {
             return lexeme;
         }
     }
