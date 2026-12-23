@@ -2,10 +2,6 @@ package com.redfox.gesha.asm.statics;
 
 import com.redfox.gesha.ast.Decl;
 import com.redfox.gesha.ast.Expr;
-import com.redfox.gesha.parser.statics.ParserStatics;
-import com.redfox.gesha.tokenizer.Token;
-import com.redfox.gesha.tokenizer.TokenType;
-import lombok.NonNull;
 import org.objectweb.asm.Type;
 
 import static org.objectweb.asm.Opcodes.*;
@@ -15,7 +11,7 @@ import static org.objectweb.asm.Opcodes.DSTORE;
 public class ASMStatics {
     public static Type convertAstTypeToAsm(Decl.Type astType) {
         return switch (astType) {
-            case INT -> Type.INT_TYPE;
+            case INT, BYTE, SHORT, CHAR, BOOL -> Type.INT_TYPE;
             case LONG -> Type.LONG_TYPE;
             case FLOAT -> Type.FLOAT_TYPE;
             case DOUBLE -> Type.DOUBLE_TYPE;
@@ -23,10 +19,24 @@ public class ASMStatics {
             default -> throw new IllegalArgumentException();
         };
     }
+    public static Type convertAstTypeToAsmForMethods(Decl.Type astType) {
+        return switch (astType) {
+            case INT -> Type.INT_TYPE;
+            case LONG -> Type.LONG_TYPE;
+            case FLOAT -> Type.FLOAT_TYPE;
+            case DOUBLE -> Type.DOUBLE_TYPE;
+            case BYTE -> Type.BYTE_TYPE;
+            case SHORT -> Type.SHORT_TYPE;
+            case CHAR -> Type.CHAR_TYPE;
+            case BOOL -> Type.BOOLEAN_TYPE;
+            case VOID -> Type.VOID_TYPE;
+            default -> throw new IllegalArgumentException();
+        };
+    }
 
     public static int getReturnOpcodeForType(Decl.Type type) {
         return switch (type) {
-            case INT -> IRETURN;
+            case INT, BYTE, SHORT, CHAR, BOOL -> IRETURN;
             case LONG -> LRETURN;
             case FLOAT -> FRETURN;
             case DOUBLE -> DRETURN;
@@ -35,7 +45,7 @@ public class ASMStatics {
     }
     public static int getStoreOpcodeForType(Decl.Type type) {
         return switch (type) {
-            case INT -> ISTORE;
+            case INT, BYTE, SHORT, CHAR, BOOL -> ISTORE;
             case LONG -> LSTORE;
             case FLOAT -> FSTORE;
             case DOUBLE -> DSTORE;
@@ -44,7 +54,7 @@ public class ASMStatics {
     }
     public static int getLoadOpcodeForType(Decl.Type type) {
         return switch (type) {
-            case INT -> ILOAD;
+            case INT, BYTE, SHORT, CHAR, BOOL -> ILOAD;
             case LONG -> LLOAD;
             case FLOAT -> FLOAD;
             case DOUBLE -> DLOAD;
@@ -54,7 +64,7 @@ public class ASMStatics {
 
     public static int getOpcodeForBinOperationForType(Decl.Type type, Expr.BinaryOperator binaryOperator) {
         return switch (type) {
-            case INT -> switch (binaryOperator) {
+            case INT, BYTE, SHORT, CHAR -> switch (binaryOperator) {
                 case ADD -> IADD;
                 case SUB -> ISUB;
                 case MUL -> IMUL;

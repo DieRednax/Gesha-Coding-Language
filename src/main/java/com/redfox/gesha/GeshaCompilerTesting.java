@@ -103,10 +103,10 @@ public class GeshaCompilerTesting {
                         .append(exprSignature).append("\n");
             }
         }
-//
-//        BytecodeGenerator bytecodeGenerator = new BytecodeGenerator(analyzedAstSemantics, true);
-//        System.out.println("Generating bytecode...");
-//        byte[] bytecode = bytecodeGenerator.generate();
+
+        BytecodeGenerator bytecodeGenerator = new BytecodeGenerator(analyzedAstSemantics, true);
+        System.out.println("Generating bytecode...");
+        byte[] bytecode = bytecodeGenerator.generate();
 
         try {
             Path outPathTokens = Path.of(args[1] + "/tokens.rft");
@@ -123,21 +123,21 @@ public class GeshaCompilerTesting {
             createOrWriteFileString(outASTTree, AstPrinter.print(ast));
             createOrWriteFileString(outAnalyzedAstSemantics, programSemanticsString.toString());
             createOrWriteFileString(outAnalyzedASTTree, AstPrinter.print(analyzedAst));
-//
-//            createOrWriteFile(outClass, bytecode);
-//
-//
-//            Process process = new ProcessBuilder(
-//                    "javap", "-v", "-p", outClass.toString()
-//            )
-//                    .redirectOutput(outClassByteC.toFile())
-//                    .redirectError(ProcessBuilder.Redirect.INHERIT)
-//                    .start();
-//            int exitCode = process.waitFor();
-//            if (exitCode != 0) {
-//                throw new IOException("javap failed with exit code " + exitCode);
-//            }
-        } catch (IOException /*| InterruptedException*/ e) {
+
+            createOrWriteFile(outClass, bytecode);
+
+
+            Process process = new ProcessBuilder(
+                    "javap", "-v", "-p", outClass.toString()
+            )
+                    .redirectOutput(outClassByteC.toFile())
+                    .redirectError(ProcessBuilder.Redirect.INHERIT)
+                    .start();
+            int exitCode = process.waitFor();
+            if (exitCode != 0) {
+                throw new IOException("javap failed with exit code " + exitCode);
+            }
+        } catch (IOException | InterruptedException e) {
             e.printStackTrace();
         }
     }

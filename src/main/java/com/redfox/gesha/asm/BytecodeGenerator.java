@@ -15,6 +15,7 @@ import org.objectweb.asm.Label;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Type;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.objectweb.asm.Opcodes.*;
@@ -63,17 +64,35 @@ public class BytecodeGenerator {
         int acc = ast.classDecl().classType() == Decl.ClassType.MODULE ? ACC_STATIC : 0; //always ACC_STATIC
 
         List<Type> parameterTypes = functionDecl.params().stream().map(functionParam ->
-                ASMStatics.convertAstTypeToAsm(functionParam.type())
+                ASMStatics.convertAstTypeToAsmForMethods(functionParam.type())
         ).toList();
         if (functionDecl.name().equals("main") && functionDecl.params().isEmpty()) {
             parameterTypes = List.of(Type.getType("[Ljava/lang/String;"));
         }
 
         String descriptor = Type.getMethodDescriptor(
-                ASMStatics.convertAstTypeToAsm(functionDecl.type()), parameterTypes.toArray(new Type[0])
+                ASMStatics.convertAstTypeToAsmForMethods(functionDecl.type()), parameterTypes.toArray(new Type[0])
         );
 
-        Label start = new Label();
+        //Generate varStartLabels
+        List<Label> varStartLabels = new ArrayList<>();
+        List<VarSignature> paramSignatures = new ArrayList<>();
+
+        for (VarSignature varSignature : varSignatures) {
+            for (Decl.FunctionParam functionParam : functionDecl.params()) {
+                if (functionParam.name().equals(varSignature.name())) paramSignatures.add(varSignature);
+            }
+
+            if (varSignature == null) {
+                varStartLabels.add(null);
+            } else {
+                varStartLabels.add(new Label());
+            }
+        }
+
+//        Label start = new Label();
+        Label mainArgsGenStart = new Label();
+        Label mainArgsGenEnd = new Label();
         Label end = new Label();
 
         MethodVisitor mv = cw.visitMethod(
@@ -86,25 +105,40 @@ public class BytecodeGenerator {
 
 
         mv.visitCode();
-        mv.visitLabel(start);
+//        mv.visitLabel(start);
+
+        for (VarSignature paramSignature : paramSignatures) {
+            mv.visitLabel(varStartLabels.get(varSignatures.indexOf(paramSignature)));
+        }
+
+        if (functionDecl.name().equals("main") && functionDecl.params().isEmpty()) {
+            mv.visitLabel(mainArgsGenStart);
+            mv.visitLabel(mainArgsGenEnd);
+        }
 
         for (Stmt stmt : functionDecl.stmts()) {
-            generateStmt(stmt, mv, varSignatures, functionDecl);
+            generateStmt(stmt, mv, varSignatures, functionDecl, varStartLabels);
         }
 
         mv.visitLabel(end);
 
         if (generateDebugTables) {
+            int i = 0;
+            if (functionDecl.name().equals("main") && functionDecl.params().isEmpty()) {
+                mv.visitLocalVariable("args$generated$", "[Ljava.lang.String;",
+                        null, mainArgsGenStart, mainArgsGenEnd, 0);
+            }
             for (VarSignature varSignature : varSignatures) {
                 if (varSignature != null) {
                     mv.visitLocalVariable(
                             varSignature.name(),
-                            ASMStatics.convertAstTypeToAsm(varSignature.type()).getDescriptor(),
+                            ASMStatics.convertAstTypeToAsmForMethods(varSignature.type()).getDescriptor(),
                             null,
-                            start, end,
+                            varStartLabels.get(i), end,
                             varSignatures.indexOf(new VarSignature(varSignature.name(), varSignature.type()))
                     );
                 }
+                i++;
             }
         }
 
@@ -113,7 +147,8 @@ public class BytecodeGenerator {
 
     }
 
-    private void generateStmt(Stmt stmt, MethodVisitor mv, List<VarSignature> varSignatures, Decl.FunctionDecl functionDecl) {
+    private void generateStmt(Stmt stmt, MethodVisitor mv, List<VarSignature> varSignatures, Decl.FunctionDecl functionDecl,
+                              List<Label> varStartLabels) {
         if (generateDebugTables) {
             Label lineLabel = new Label();
             mv.visitLabel(lineLabel);
@@ -129,7 +164,7 @@ public class BytecodeGenerator {
                 mv.visitInsn(opcode);
             }
         } else if (stmt instanceof Stmt.VarDeclStmt(Decl.VariableDecl decl, int line)) {
-            generateVarDecl(decl, mv, varSignatures);
+            generateVarDecl(decl, mv, varSignatures, varStartLabels);
         } else if (stmt instanceof Stmt.ExprStmt(Expr expr, int line)) {
             ExprSignature exprSignature = null;
             for (ExprSignature exprSig : programSemantics.exprSignatures().get(functionDecl.name())) {
@@ -146,12 +181,16 @@ public class BytecodeGenerator {
         }
     }
 
-    private void generateVarDecl(Decl.VariableDecl varDecl, MethodVisitor mv, List<VarSignature> varSignatures) {
+    private void generateVarDecl(Decl.VariableDecl varDecl, MethodVisitor mv, List<VarSignature> varSignatures,
+                                 List<Label> varStartLabels) {
         generateExpr(varDecl.init(), mv, varSignatures, varDecl.type());
 
         int opcode = ASMStatics.getStoreOpcodeForType(varDecl.type());
 
-        mv.visitVarInsn(opcode, varSignatures.indexOf(new VarSignature(varDecl.name(), varDecl.type())));
+        int varSigIndex = varSignatures.indexOf(new VarSignature(varDecl.name(), varDecl.type()));
+
+        mv.visitVarInsn(opcode, varSigIndex);
+        mv.visitLabel(varStartLabels.get(varSigIndex));
     }
 
     private void generateExpr(Expr expr, MethodVisitor mv, List<VarSignature> varSignatures, Decl.Type requiredType) {
@@ -273,7 +312,7 @@ public class BytecodeGenerator {
                 int castOpcodeD2;
 
                 switch (requiredType) {
-                    case INT -> {
+                    case INT, BYTE, SHORT, CHAR -> {
                         castOpcode2D = I2D;
                         castOpcodeD2 = D2I;
                     }
@@ -325,7 +364,7 @@ public class BytecodeGenerator {
                 int castOpcodeD2;
 
                 switch (requiredType) {
-                    case INT -> {
+                    case INT, BYTE, SHORT, CHAR -> {
                         castOpcode2D = I2D;
                         castOpcodeD2 = D2I;
                     }
@@ -365,7 +404,7 @@ public class BytecodeGenerator {
 
     private void generateExprVal(Expr expr, MethodVisitor mv, List<VarSignature> varSignatures, Decl.Type requiredType) {
         if (expr instanceof Expr.IntLiteral(long value, int line)) {
-            if (requiredType == Decl.Type.INT) {
+            if (requiredType == Decl.Type.INT || requiredType == Decl.Type.BYTE || requiredType == Decl.Type.SHORT) {
                 int intValue = (int)value;
 
                 int opcode = LDC;
@@ -408,6 +447,33 @@ public class BytecodeGenerator {
                     mv.visitLdcInsn(value);
                 }
             }
+        } else if (expr instanceof Expr.CharLiteral(char value, int line)) {
+            int intValue = (int)value;
+
+            int opcode = LDC;
+
+            if (ASMStatics.intIsIconst(intValue)) {
+                opcode = intValue + 3;
+            } else if (ASMStatics.intIsByte(intValue)) {
+                opcode = BIPUSH;
+            } else if (ASMStatics.intIsShort(intValue)) {
+                opcode = SIPUSH;
+            }
+
+            if (opcode <= 8) {
+                mv.visitInsn(opcode);
+            } else if (opcode == LDC) {
+                mv.visitLdcInsn(intValue);
+            } else {
+                mv.visitIntInsn(opcode, intValue);
+            }
+
+        } else if (expr instanceof Expr.BoolLiteral(boolean value, int line)) {
+            int intValue = value ? 1 : 0;
+
+            int opcode = intValue + 3;
+            mv.visitInsn(opcode);
+
         } else if (expr instanceof Expr.Variable(String name, int line)) {
             VarSignature varSignature = new VarSignature(name, requiredType);
             int index = varSignatures.indexOf(varSignature);
@@ -450,14 +516,38 @@ public class BytecodeGenerator {
 
             int i = 0;
             for (Expr param : inputParams) {
-                generateExpr(param, mv, varSignatures, functionSignature.inputParamTypes().get(i));
+                Decl.Type paramType = functionSignature.inputParamTypes().get(i);
+
+                generateExpr(param, mv, varSignatures, paramType);
+
+                if (paramType == Decl.Type.CHAR) {
+                    mv.visitInsn(I2C);
+                } else if (paramType == Decl.Type.BYTE) {
+                    mv.visitInsn(I2B);
+                } else if (paramType == Decl.Type.SHORT) {
+                    mv.visitInsn(I2S);
+                } else if (paramType == Decl.Type.BOOL) {
+                    Label isFalse = new Label();
+                    Label done = new Label();
+
+                    mv.visitJumpInsn(IFEQ, isFalse);
+                    mv.visitInsn(ICONST_1);
+                    mv.visitJumpInsn(GOTO, done);
+
+                    mv.visitLabel(isFalse);
+                    mv.visitInsn(ICONST_0);
+
+                    mv.visitLabel(done);
+                }
+
                 i++;
             }
 
             List<Type> parameterTypes = functionSignature.inputParamTypes().stream()
-                    .map(ASMStatics::convertAstTypeToAsm).toList();
+                    .map(ASMStatics::convertAstTypeToAsmForMethods)
+                    .toList();
             String descriptor = Type.getMethodDescriptor(
-                    ASMStatics.convertAstTypeToAsm(functionSignature.returnType()), parameterTypes.toArray(new Type[0])
+                    ASMStatics.convertAstTypeToAsmForMethods(functionSignature.returnType()), parameterTypes.toArray(new Type[0])
             );
 
             mv.visitMethodInsn(
@@ -472,6 +562,8 @@ public class BytecodeGenerator {
     private boolean isExprVal(Expr expr) {
         return expr instanceof Expr.IntLiteral
                 || expr instanceof Expr.FloatLiteral
+                || expr instanceof Expr.CharLiteral
+                || expr instanceof Expr.BoolLiteral
                 || expr instanceof Expr.Variable
                 || expr instanceof Expr.CallExpr;
     }
