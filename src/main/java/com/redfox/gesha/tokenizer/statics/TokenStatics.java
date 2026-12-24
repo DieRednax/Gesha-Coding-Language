@@ -109,4 +109,12 @@ public class TokenStatics {
             return false;
         }
     }
+
+    public static char getCharForString(String charS) {
+        if (charS.startsWith("\\u") && charS.length() == 6) {
+            int codePoint = Integer.parseInt(charS.substring(2), 16);
+            return (char) codePoint;
+        }
+        return charS.translateEscapes().charAt(0);
+    }
 }

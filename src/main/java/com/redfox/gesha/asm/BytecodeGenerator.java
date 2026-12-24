@@ -520,13 +520,13 @@ public class BytecodeGenerator {
 
                 generateExpr(param, mv, varSignatures, paramType);
 
-                if (paramType == Decl.Type.CHAR) {
+                /*if (paramType == Decl.Type.CHAR) {
                     mv.visitInsn(I2C);
                 } else if (paramType == Decl.Type.BYTE) {
                     mv.visitInsn(I2B);
                 } else if (paramType == Decl.Type.SHORT) {
                     mv.visitInsn(I2S);
-                } else if (paramType == Decl.Type.BOOL) {
+                } else */if (paramType == Decl.Type.BOOL) {
                     Label isFalse = new Label();
                     Label done = new Label();
 

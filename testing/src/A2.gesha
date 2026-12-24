@@ -1,14 +1,58 @@
 module A2 {
+//    public fn<void> main() {
+//        byte aByte = 123;
+//        short aShort = 4444;
+//        char aChar = '3';
+//        char bChar = 'b';
+//        bool trueB = true;
+//        bool falseB = false;
+//        aByte++;
+//
+//        int nNr = -4323;
+//        int nNr1 = -1;
+//    }
     public fn<void> main() {
+        //paste the rest here
+
+        //bool, chars, bytes and shorts
         byte aByte = 123;
-        short aShort = 4444;
+        byte nByte = -121;
+        short aShort = 444;
         char aChar = '3';
         char bChar = 'b';
+
+        char cChar = '\u0003';
+        char biChar = '\u0078';
+        char siChar = '\u7FFF';
+        char ldcChar = '\uFFFC';
+
         bool trueB = true;
         bool falseB = false;
         aByte++;
 
         int nNr = -4323;
         int nNr1 = -1;
+
+        byte a = addByte(nByte, 12);
+        short b = addShort(aShort, 32);
+
+        char c = retChar(aChar);
+        char d = retChar(bChar);
+    }
+
+    private fn<byte> addByte(byte a, byte b) {
+        return a + b;
+    }
+
+    private fn<short> addShort(short a, short b) {
+        return a + b;
+    }
+
+    private fn<char> retChar(char a) {
+        return a;
+    }
+
+    private fn<bool> retBool(bool a) {
+        return a;
     }
 }

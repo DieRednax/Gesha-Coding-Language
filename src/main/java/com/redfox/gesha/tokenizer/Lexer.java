@@ -100,7 +100,24 @@ public class Lexer {
                     charLiteral = String.valueOf(advance());
                 } else {
                     advance();
-                    charLiteral = "\\" + advance();
+                    if (peek() == 'u') {
+                        advance();
+
+                        int i = 0;
+                        StringBuilder charLiteralSB = new StringBuilder();
+                        charLiteralSB.append("\\u");
+                        while (Character.isDigit(peek()) || TokenStatics.getHexCharacters().contains(peek())) {
+                            if (i < 4) {
+                                charLiteralSB.append(advance());
+                            } else throw new LexerException("Invalid unicode escape sequence character: " + peek());
+                            i++;
+                        }
+                        charLiteral = charLiteralSB.toString();
+                    } else {
+                        charLiteral = "\\" + advance();
+                    }
+
+                    charLiteral = String.valueOf(TokenStatics.getCharForString(charLiteral));
                 }
 
                 addToken(tokens, TokenType.CHAR_LITERAL, charLiteral, String.format("'%s'", charLiteral));
