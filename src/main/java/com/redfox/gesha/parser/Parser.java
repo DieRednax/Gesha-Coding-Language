@@ -296,7 +296,7 @@ public class Parser {
     }
 
     public Expr parsePowRt() {
-        Expr expr = parsePreFixUnary();
+        Expr expr = parseBrack();
 
         while (match(
                 TokenType.OPERATOR_POW,
@@ -304,10 +304,22 @@ public class Parser {
         )) {
             Expr.BinaryOperator operator = Expr.BinaryOperator.getOperatorForLexeme(previous().getLexeme());
 
-            Expr right = parsePreFixUnary();
+            Expr right = parseBrack();
 
             expr = new Expr.Binary(expr, operator, right, expr.line());
         }
+
+        return expr;
+    }
+
+    public Expr parseBrack() {
+        if (!check(TokenType.LEFT_P)) return parsePreFixUnary();
+
+        consumeCharSeq(TokenType.LEFT_P, "(");
+
+        Expr expr = parseExpr();
+
+        consumeCharSeq(TokenType.RIGHT_P, ")");
 
         return expr;
     }

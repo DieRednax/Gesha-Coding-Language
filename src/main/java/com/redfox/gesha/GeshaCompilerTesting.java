@@ -74,40 +74,40 @@ public class GeshaCompilerTesting {
         Parser parser = new Parser(tokens);
         System.out.println("Parsing...");
         Program ast = parser.parseProgram();
+
+//        SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer(ast);
+//        System.out.println("Analyzing semantics...");
+//        ProgramSemantics analyzedAstSemantics = semanticAnalyzer.analyze();
+//        Program analyzedAst = analyzedAstSemantics.program();
 //
-        SemanticAnalyzer semanticAnalyzer = new SemanticAnalyzer(ast);
-        System.out.println("Analyzing semantics...");
-        ProgramSemantics analyzedAstSemantics = semanticAnalyzer.analyze();
-        Program analyzedAst = analyzedAstSemantics.program();
-
-        StringBuilder programSemanticsString = new StringBuilder();
-        programSemanticsString.append("FunctionSignatures:\n");
-        for (FunctionSignature functionSignature : analyzedAstSemantics.functionSignatures()) {
-            programSemanticsString.append(functionSignature).append("\n");
-        }
-        programSemanticsString.append("\n\n=====================\nVarSignatures\n");
-        for (String functionName : analyzedAstSemantics.varSignatures().keySet()) {
-            programSemanticsString.append(functionName).append(":\n");
-            int j = 0;
-            for (VarSignature varSignature : analyzedAstSemantics.varSignatures().get(functionName)) {
-                programSemanticsString.append("\t").append(j).append(": ")
-                        .append(varSignature).append("\n");
-                j++;
-            }
-        }
-        programSemanticsString.append("\n\n=====================\nExprSignatures\n");
-        for (String functionName : analyzedAstSemantics.exprSignatures().keySet()) {
-            programSemanticsString.append(functionName).append(":\n");
-            for (ExprSignature exprSignature : analyzedAstSemantics.exprSignatures().get(functionName)) {
-                programSemanticsString.append("\t")
-                        .append(exprSignature).append("\n");
-            }
-        }
-
-        BytecodeGenerator bytecodeGenerator = new BytecodeGenerator(analyzedAstSemantics, true);
-        System.out.println("Generating bytecode...");
-        byte[] bytecode = bytecodeGenerator.generate();
-
+//        StringBuilder programSemanticsString = new StringBuilder();
+//        programSemanticsString.append("FunctionSignatures:\n");
+//        for (FunctionSignature functionSignature : analyzedAstSemantics.functionSignatures()) {
+//            programSemanticsString.append(functionSignature).append("\n");
+//        }
+//        programSemanticsString.append("\n\n=====================\nVarSignatures\n");
+//        for (String functionName : analyzedAstSemantics.varSignatures().keySet()) {
+//            programSemanticsString.append(functionName).append(":\n");
+//            int j = 0;
+//            for (VarSignature varSignature : analyzedAstSemantics.varSignatures().get(functionName)) {
+//                programSemanticsString.append("\t").append(j).append(": ")
+//                        .append(varSignature).append("\n");
+//                j++;
+//            }
+//        }
+//        programSemanticsString.append("\n\n=====================\nExprSignatures\n");
+//        for (String functionName : analyzedAstSemantics.exprSignatures().keySet()) {
+//            programSemanticsString.append(functionName).append(":\n");
+//            for (ExprSignature exprSignature : analyzedAstSemantics.exprSignatures().get(functionName)) {
+//                programSemanticsString.append("\t")
+//                        .append(exprSignature).append("\n");
+//            }
+//        }
+//
+//        BytecodeGenerator bytecodeGenerator = new BytecodeGenerator(analyzedAstSemantics, true);
+//        System.out.println("Generating bytecode...");
+//        byte[] bytecode = bytecodeGenerator.generate();
+//
         try {
             Path outPathTokens = Path.of(args[1] + "/tokens.rft");
             Path outPathPrecompiledSrc = Path.of(args[1] + "/precompiled.gesha");
@@ -121,23 +121,23 @@ public class GeshaCompilerTesting {
             createOrWriteFileString(outPathPrecompiledSrc, precompiledSrc.getOutputSrc());
             createOrWriteFileString(outPathTokens, tokensSB.toString());
             createOrWriteFileString(outASTTree, AstPrinter.print(ast));
-            createOrWriteFileString(outAnalyzedAstSemantics, programSemanticsString.toString());
-            createOrWriteFileString(outAnalyzedASTTree, AstPrinter.print(analyzedAst));
-
-            createOrWriteFile(outClass, bytecode);
-
-
-            Process process = new ProcessBuilder(
-                    "javap", "-v", "-p", outClass.toString()
-            )
-                    .redirectOutput(outClassByteC.toFile())
-                    .redirectError(ProcessBuilder.Redirect.INHERIT)
-                    .start();
-            int exitCode = process.waitFor();
-            if (exitCode != 0) {
-                throw new IOException("javap failed with exit code " + exitCode);
-            }
-        } catch (IOException | InterruptedException e) {
+//            createOrWriteFileString(outAnalyzedAstSemantics, programSemanticsString.toString());
+//            createOrWriteFileString(outAnalyzedASTTree, AstPrinter.print(analyzedAst));
+//
+//            createOrWriteFile(outClass, bytecode);
+//
+//
+//            Process process = new ProcessBuilder(
+//                    "javap", "-v", "-p", outClass.toString()
+//            )
+//                    .redirectOutput(outClassByteC.toFile())
+//                    .redirectError(ProcessBuilder.Redirect.INHERIT)
+//                    .start();
+//            int exitCode = process.waitFor();
+//            if (exitCode != 0) {
+//                throw new IOException("javap failed with exit code " + exitCode);
+//            }
+        } catch (IOException /*| InterruptedException*/ e) {
             e.printStackTrace();
         }
     }

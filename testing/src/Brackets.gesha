@@ -1,0 +1,14 @@
+module Brackets {
+    public fn<void>main(){
+        //checks
+        int a = 4;
+        int y = ++a ^ 2 / 3 + 4 * 3\8 - add(14, 3);
+
+        //new tests
+        int x = 2 * 4 + 3; //11
+        int z = 2 * (4 + 3); //14
+
+        int p = 2 * (4 + 3 * 2); //20
+        int r = 2 * ((4 + 3) * 5); //70
+    }
+}
