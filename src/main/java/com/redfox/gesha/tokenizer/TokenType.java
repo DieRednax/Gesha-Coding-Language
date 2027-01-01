@@ -5,6 +5,7 @@ public enum TokenType {
     KEYWORD,
     ASSIGN_EQ,
     DOT_OPERATOR,
+    COLON_OPERATOR,
 
     ASSIGN_ADD,
     ASSIGN_SUB,

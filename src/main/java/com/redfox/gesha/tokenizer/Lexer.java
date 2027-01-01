@@ -39,6 +39,7 @@ public class Lexer {
             case ';' -> addToken(tokens, TokenType.SEMI_COLON, null);
             case ',' -> addToken(tokens, TokenType.COMMA, null);
             case '.' -> addToken(tokens, TokenType.DOT_OPERATOR, null);
+            case ':' -> addToken(tokens, TokenType.COLON_OPERATOR, null);
             case '(' -> addToken(tokens, TokenType.LEFT_P, null);
             case ')' -> addToken(tokens, TokenType.RIGHT_P, null);
             case '[' -> addToken(tokens, TokenType.LEFT_BP, null);

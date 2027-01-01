@@ -1,0 +1,53 @@
+module Casting {
+    public fn<void> main() {
+        int truebdonor = 3423;
+        int falsebdonor = -432;
+        bool i2bt = truebdonor = truebdonor:bool;
+        bool i2bf = falsebdonor = falsebdonor:bool;
+
+            // Byte donor
+        byte bytedonor = 42;
+
+        byte b2b = bytedonor:byte;
+        short b2s = bytedonor:short;
+        int b2i = bytedonor:int;
+        long b2l = bytedonor:long;
+        char b2c = bytedonor:char;
+
+            // Short donor
+        short shortdonor = 1234;
+
+        byte s2b = shortdonor:byte;
+        short s2s = shortdonor:short;
+        int s2i = shortdonor:int;
+        long s2l = shortdonor:long;
+        char s2c = shortdonor:char;
+
+            // Int donor
+        int intdonor = 54;
+
+        byte i2b = intdonor:byte;
+        short i2s = intdonor:short;
+        int i2i = intdonor:int;
+        long i2l = intdonor:long;
+        char i2c = intdonor:char;
+
+            // Long donor
+        long longdonor = 9876543210L;
+
+        byte l2b = longdonor:byte;
+        short l2s = longdonor:short;
+        int l2i = longdonor:int;
+        long l2l = longdonor:long;
+        char l2c = longdonor:char;
+
+            // Char donor
+        char chardonor = 'A';
+
+        byte c2b = chardonor:byte;
+        short c2s = chardonor:short;
+        int c2i = chardonor:int;
+        long c2l = chardonor:long;
+        char c2c = chardonor:char;
+    }
+}

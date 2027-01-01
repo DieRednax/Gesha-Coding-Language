@@ -1,16 +1,4 @@
 module A2 {
-//    public fn<void> main() {
-//        byte aByte = 123;
-//        short aShort = 4444;
-//        char aChar = '3';
-//        char bChar = 'b';
-//        bool trueB = true;
-//        bool falseB = false;
-//        aByte++;
-//
-//        int nNr = -4323;
-//        int nNr1 = -1;
-//    }
     public fn<void> main() {
         //paste the rest here
 
@@ -20,6 +8,7 @@ module A2 {
         short aShort = 444;
         char aChar = '3';
         char bChar = 'b';
+        char nlChar = '\n';
 
         char cChar = '\u0003';
         char biChar = '\u0078';
@@ -38,6 +27,10 @@ module A2 {
 
         char c = retChar(aChar);
         char d = retChar(bChar);
+
+        //casting
+
+        //casting: error tests
     }
 
     private fn<byte> addByte(byte a, byte b) {
