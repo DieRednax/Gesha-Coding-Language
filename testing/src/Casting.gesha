@@ -33,7 +33,7 @@ module Casting {
         char i2c = intdonor:char;
 
             // Long donor
-        long longdonor = 9876543210L;
+        long longdonor = 9876543210;
 
         byte l2b = longdonor:byte;
         short l2s = longdonor:short;

@@ -7,7 +7,7 @@ import java.util.Map;
 public sealed interface Expr permits
         Expr.IntLiteral, Expr.FloatLiteral, Expr.LongLiteral, Expr.DoubleLiteral,
         Expr.CharLiteral, Expr.BoolLiteral,
-        Expr.Variable, Expr.Unary, Expr.Binary, Expr.CallExpr, Expr.Assignment {
+        Expr.Variable, Expr.Cast, Expr.Unary, Expr.Binary, Expr.CallExpr, Expr.Assignment {
 
     int line();
 
@@ -26,6 +26,8 @@ public sealed interface Expr permits
             inputParams = List.copyOf(inputParams);
         }
     }
+
+    record Cast(Expr cast, Decl.Type type, int line) implements Expr {}
 
     record Unary(UnaryOperator operator, Expr.Variable expr, boolean postfix, int line) implements Expr {}
 

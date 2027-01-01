@@ -79,6 +79,11 @@ public final class AstPrinter {
         if (expr instanceof Expr.BoolLiteral e) return node("BoolLiteral: " + e.value());
         if (expr instanceof Expr.Variable e) return node("Variable: " + e.name());
 
+        if (expr instanceof Expr.Cast e) {
+            return new Node("Cast: " + e.type(),
+                    List.of(exprNode(e.cast())));
+        }
+
         if (expr instanceof Expr.CallExpr e) {
             List<Node> args = new ArrayList<>();
             for (Expr arg : e.inputParams()) args.add(exprNode(arg));

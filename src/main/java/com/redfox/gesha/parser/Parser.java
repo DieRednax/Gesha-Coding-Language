@@ -313,13 +313,29 @@ public class Parser {
     }
 
     public Expr parseBrack() {
-        if (!check(TokenType.LEFT_P)) return parsePreFixUnary();
+        if (!check(TokenType.LEFT_P)) return parseCast();
 
         consumeCharSeq(TokenType.LEFT_P, "(");
 
         Expr expr = parseExpr();
 
         consumeCharSeq(TokenType.RIGHT_P, ")");
+
+        return expr;
+    }
+
+    public Expr parseCast() {
+        Expr expr = parsePreFixUnary();
+
+        while (match(TokenType.COLON_OPERATOR)) {
+            if (!ParserStatics.varTypes().contains(peek().getLexeme())) {
+                throw new ParserException(basicExpectComplexError("cast type"));
+            }
+
+            Decl.Type type = Decl.Type.getTypeForLexeme(advance().getLexeme());
+
+            expr = new Expr.Cast(expr, type, expr.line());
+        }
 
         return expr;
     }
@@ -422,11 +438,11 @@ public class Parser {
                 && token.getLexeme().endsWith("f");
     }
 
-    public boolean isExprCharLiteral(Token token) {
+    public boolean isExprCharLiteral(@NonNull Token token) {
         return token.getTokenType() == TokenType.CHAR_LITERAL;
     }
 
-    public boolean isExprBoolLiteral(Token token) {
+    public boolean isExprBoolLiteral(@NonNull Token token) {
         return token.getTokenType() == TokenType.KEYWORD
                 && ParserStatics.boolKeywords().contains(token.getLexeme());
     }
